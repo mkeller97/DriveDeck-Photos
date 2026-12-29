@@ -2804,9 +2804,6 @@ msgstr "Je systeem heeft het onderdeel dat deze foto's opent nog niet. Toevoegen
 msgid "Videos need one more thing"
 msgstr "Video's hebben nog één ding nodig"
 
-msgid "In a folder on this computer, or on OneDrive. They stay where they are."
-msgstr "In een map op deze computer of op OneDrive. Ze blijven waar ze zijn."
-
 msgid "Photos brings along what opens these, but it's missing here. Install Photos again."
 msgstr "Foto's brengt mee wat deze opent, maar hier ontbreekt het. Installeer Foto's opnieuw."
 

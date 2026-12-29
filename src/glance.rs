@@ -44,7 +44,10 @@ pub fn small(th: &Thumbnailer, file: &Path) -> Glance {
     if !file.exists() {
         return from_online(file, None);
     }
-    if lacks(file) || files::is_online_only(file) {
+    if files::is_online_only(file) {
+        return from_list(file);
+    }
+    if lacks(file) {
         return Glance::Later;
     }
     match thumbs::large(th, file).and_then(|f| image::open(f).ok()) {
@@ -61,7 +64,7 @@ pub fn whole(file: &Path) -> Glance {
         return from_online(file, None);
     }
     if files::is_online_only(file) {
-        return Glance::Later;
+        return from_list(file);
     }
     // (a damaged photo that trips the decoder counts as one that can't be shown)
     match thumbs::decode(file) {
@@ -96,6 +99,15 @@ fn from_online(file: &Path, big: Option<u32>) -> Glance {
         return Glance::Later;
     };
     fetched(far, big)
+}
+
+/// One that's in the folder and only online all the same: the server's picture of it, where there's an account to
+/// ask. The file itself isn't touched.
+fn from_list(file: &Path) -> Glance {
+    match online::listed(file).filter(|_| online_too()) {
+        Some(far) => fetched(far, None),
+        None => Glance::Later,
+    }
 }
 
 pub(crate) fn fetched(far: Far, big: Option<u32>) -> Glance {

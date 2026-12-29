@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use drivedeck_core::core::wide;
+use drivedeck_photos::engine::only_online::{self, Picture};
 use drivedeck_photos::engine::thumbnailify::Thumbnailer;
 use drivedeck_photos::engine::thumbs;
 use drivedeck_photos::glance::{self, Glance};
@@ -220,6 +221,9 @@ fn nothing_is_fetched_but_what_is_opened() {
         assert!(thumbs::large(&th, f).is_none() && !th.is_failed(f));
         assert!(matches!(glance::small(&th, f), Glance::Later));
         assert!(matches!(glance::whole(f), Glance::Later));
+        // (Windows' own small picture: whoever keeps the files may have one, and it must not be made from the file)
+        assert!(!matches!(only_online::picture(f, 512), Picture::Is(_)));
+        assert!(only_online::taken(f).is_none());
     }
     // deleting is refused; another name and another folder are fine
     assert!(files::trash(&all[0], &root, &files::home_trash()).is_err());

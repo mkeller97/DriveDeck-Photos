@@ -712,7 +712,6 @@ pub fn run(asked: Option<PathBuf>) -> Result<(), slint::PlatformError> {
             .map_err(|e| slint::PlatformError::Other(tr!("No picture taken: {}", e)))?
     };
     let ui = PhotosWindow::new()?;
-    ui.set_accounts_offered(crate::storage::NEXTCLOUD || crate::storage::ONEDRIVE_SIGN_IN);
     words::window();
     // (once there is a window: before, there is nothing to tell it to)
     if let Err(e) = slint::set_xdg_app_id(APP_ID) {
@@ -7171,14 +7170,9 @@ fn show(s: &mut State, ui: &PhotosWindow) {
     let (title, text) = if s.roots.is_empty() {
         (
             tr!("Where are your photos?"),
-            match crate::storage::NEXTCLOUD {
-                true => tr!(
-                    "In a folder on this computer, on OneDrive, or on your own Nextcloud. They stay where they are."
-                ),
-                false => {
-                    tr!("In a folder on this computer, or on OneDrive. They stay where they are.")
-                }
-            },
+            tr!(
+                "In a folder on this computer, on OneDrive, or on your own Nextcloud. They stay where they are."
+            ),
         )
     } else if !s.loaded {
         // (it's there in a moment: no words that come and go)
@@ -7779,6 +7773,9 @@ static DRAWING: AtomicBool = AtomicBool::new(false);
 enum Preview {
     Here(RgbaImage),
     Online(Far),
+    /// It's on its way.
+    #[cfg(windows)]
+    Soon,
     /// It couldn't be had just now.
     Later,
     /// It can't be read.
@@ -7798,9 +7795,27 @@ fn preview_of(th: &Thumbnailer, id: i64, path: &std::path::Path) -> Preview {
     match small {
         Some(i) => Preview::Here(i.to_rgba8()),
         // (it has one once it's here)
-        None if files::is_online_only(path) => Preview::Later,
+        None if files::is_online_only(path) => preview_online_only(path),
         None => Preview::Never,
     }
+}
+
+/// Of a file that's in its folder but only online. In one that Nextcloud's own app keeps, the server has a picture of
+/// it; for others Windows is asked. The file itself isn't read.
+fn preview_online_only(path: &std::path::Path) -> Preview {
+    if let Some(far) = crate::online::listed(path) {
+        return Preview::Online(far);
+    }
+    #[cfg(windows)]
+    {
+        use crate::engine::only_online::{Picture, picture};
+        match picture(path, 512) {
+            Picture::Is(i) => return Preview::Here(i),
+            Picture::Soon => return Preview::Soon,
+            Picture::None => {}
+        }
+    }
+    Preview::Later
 }
 
 fn start_workers(queue: &Queue) {
@@ -7828,6 +7843,8 @@ fn start_workers(queue: &Queue) {
                     // (fetched by others: slow ones don't keep what's here waiting)
                     Preview::Online(far) => crate::online::want(id, far),
                     Preview::Later => preview_later(id, std::time::Duration::from_secs(20)),
+                    #[cfg(windows)]
+                    Preview::Soon => preview_later(id, std::time::Duration::from_secs(3)),
                     Preview::Never => {}
                 }
             }

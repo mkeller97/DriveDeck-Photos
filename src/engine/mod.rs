@@ -25,6 +25,8 @@ pub mod metadata;
 pub mod motion;
 pub mod movie;
 pub mod mpv;
+#[cfg(windows)]
+pub mod only_online;
 pub mod pets;
 pub mod place_in;
 pub mod raw;

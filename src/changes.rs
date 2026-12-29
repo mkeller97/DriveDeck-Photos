@@ -1003,6 +1003,7 @@ fn clear_kept(kept: &std::path::Path) {
 fn keep_before(was: &[u8], name: &str, kept: &std::path::Path) -> std::io::Result<PathBuf> {
     use std::io::Write;
     std::fs::create_dir_all(kept)?;
+    let name = &*files::local_name(name);
     let name: String = name
         .chars()
         .skip(name.chars().count().saturating_sub(60))

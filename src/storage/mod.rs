@@ -12,8 +12,6 @@ pub mod sources;
 use drivedeck_core::tr;
 use std::path::{Component, Path, PathBuf};
 
-/// Whether an account on a Nextcloud server can be added. (Not on Windows yet: docs/port-plan.md, stage 5.)
-pub const NEXTCLOUD: bool = cfg!(not(windows));
 /// Whether someone can sign in to OneDrive here. (Not on Windows: its own program syncs the folder.)
 pub const ONEDRIVE_SIGN_IN: bool = cfg!(not(windows));
 
