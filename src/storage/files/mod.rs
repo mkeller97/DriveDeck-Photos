@@ -435,6 +435,15 @@ pub fn good_name(name: &str) -> String {
     n
 }
 
+/// What a file from a server is called when it's kept here. The server's own name, but for what Windows can't have:
+/// "10:30.jpg" would become a hidden part of a file "10", and "CON.jpg" no file at all.
+pub fn local_name(name: &str) -> String {
+    match cfg!(windows) {
+        true => good_name(name),
+        false => name.into(),
+    }
+}
+
 fn same_content(a: &Path, b: &Path) -> Result<bool> {
     use std::io::{BufRead, BufReader};
     let (a, b) = (std::fs::File::open(a)?, std::fs::File::open(b)?);
@@ -640,6 +649,34 @@ pub fn put_back(root: &Path, now: &str, before: &str) -> Result<String> {
 pub(crate) mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn names_windows_cant_have_get_another() {
+        for name in ["1.jpg", "Zoë 日本.jpg", "a b.JPG"] {
+            assert_eq!(local_name(name), name);
+        }
+        for name in [
+            "10:30.jpg",
+            "CON.jpg",
+            "Trip.",
+            "what?.jpg",
+            "a|b.jpg",
+            " .jpg",
+        ] {
+            let here = local_name(name);
+            if cfg!(windows) {
+                assert!(here != name && bad_name(&here).is_none(), "{name}: {here}");
+                // (and it's really a file with that very name)
+                let d = tempfile::tempdir().unwrap();
+                std::fs::write(d.path().join(&here), b"x").unwrap();
+                let there: Vec<_> = std::fs::read_dir(d.path()).unwrap().flatten().collect();
+                assert!(there.len() == 1 && *there[0].file_name() == *here);
+                assert_eq!(there[0].metadata().unwrap().len(), 1);
+            } else {
+                assert_eq!(here, name);
+            }
+        }
+    }
 
     /// A throwaway synced folder and trash, gone again at the end.
     struct Dir(PathBuf);

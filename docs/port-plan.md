@@ -32,10 +32,10 @@ As of 2026-12-29, on the branch `windows-port`. What was found out is told in fu
 | 0 Find out | **done** | Everything heavy builds and runs on Windows without Microsoft's C++ runtime: Slint, video through mpv, both versions of `tract`, SQLite. Every licence is checked by `cargo deny` |
 | 1 Core library | **done** | `drivedeck-core` is a copy in `crates/`, and works on Windows: folders, renaming that never replaces, long paths, language |
 | 2 It opens | **done** | The timeline and the viewer run, the synced OneDrive folder is found by itself. The tests found several things that compile and are wrong on Windows, all put right |
-| 3 Safe | **done**, but for 3.2 | Deleting goes to the Recycle Bin and comes back as it was; changes from outside show by themselves; of fifty online-only files none is fetched unasked. Left for later: small pictures of online-only photos |
+| 3 Safe | **done** | Deleting goes to the Recycle Bin and comes back as it was; changes from outside show by themselves; of fifty online-only files none is fetched unasked, and they have their small picture and their day all the same |
 | 4 HEIC, video, RAW | **done** | Photos brings its own libraries for them, built from source by one script. HEIC, AVIF, RAW, HEVC and Live Photos show, also from folders with other letters and very long paths. Only tried with made-up files |
-| 5 Nextcloud | next | |
-| 6 Windows release | open | |
+| 5 Nextcloud | **done**, but for 5.7 by hand | The nine tests against a real server pass on Windows with versions 33, 34 and 35. Connecting in the window wasn't tried by hand. Someone with a Nextcloud of their own should try it before the first release |
+| 6 Windows release | next | |
 | 7 OneDrive sign-in, 8 macOS, 9 polish | optional or waiting | |
 
 **Tests:** all that can run pass, on Windows 11 and on Ubuntu 26.04 (`tools/windows/test.sh`, `tools/linux/test.sh`). About 25 more need a
@@ -48,7 +48,7 @@ with "Files On-Demand" on.
 |---|---|---|---|
 | 1 | Contribute to `sweatshopking/DriveDeck-Photos`, or keep a fork? DriveDeck itself isn't ported: only its library `drivedeck-core` is needed. **If upstream takes the port**, change the library in its repository, as Linux goes on sharing it. **If it stays a fork**, copy the library into it (`crates/drivedeck-core`; the GPL allows that), so there's one repository to look after. | Stage 1 | Ask upstream first; start with the copy, which can be handed back later |
 | 2 | Pay for code signing? Unsigned, Windows shows a SmartScreen warning. | Stage 6 | Unsigned previews; decide before a public release |
-| 3 | Where does the Nextcloud test server run? It needs Docker or Podman on Linux, and this PC has neither, nor a Linux in WSL. | Stage 5 | WSL on this PC, if its administrator allows it |
+| 3 | Where does the Nextcloud test server run? It needs Docker or Podman on Linux, and this PC has neither, nor a Linux in WSL. | Stage 5 | Settled: on a Linux PC with Podman, reached through `ssh` |
 | 4 | Oldest system | Stage 0 | Windows 10 22H2, x64 |
 
 Settled on 2026-12-29: the preview is for local folders only, with the synced OneDrive folder used as one of them;
@@ -343,7 +343,7 @@ not the OneDrive folder:** the safety work is stage 3.
   "Always keep on this device"; Photos notices once the files are there.
   Tests: `a_placeholder_is_never_read` with a stand-in for `is_placeholder`, for each of the four places. **By hand, with a
   folder of 50 online-only photos: after a full scan with People and both searches on, all 50 are still online-only.**
-- [ ] **3.2 Small pictures of those.** (Left for later: see below.) Windows can show a thumbnail of an online-only photo. Ask for it with
+- [x] **3.2 Small pictures of those.** Windows can show a thumbnail of an online-only photo. Ask for it with
   `IShellItemImageFactory` and `SIIGBF_THUMBNAILONLY`, and use it in the timeline only. *Try it first:* the file's attributes
   have to be the same before and after, for 50 photos. If they aren't, or it's unreliable, show the photo's name on an empty
   tile and leave this out.
@@ -371,7 +371,7 @@ not the OneDrive folder:** the safety work is stage 3.
   says that events were lost, everything is looked at again. A photo that became online-only, or came to the PC, counts as a
   change.
 
-**Done on 2026-12-29**, but for 3.2: built, and tried in the window with made-up photos: deleted, listed after a restart, put back
+**Done on 2026-12-29** (3.2 later that day, together with stage 5): built, and tried in the window with made-up photos: deleted, listed after a restart, put back
 as it was (content, date, folder), and a photo that came from outside showed by itself. All tests pass on Windows. What turned
 out different:
 - `trash` 5.4.2 only ever recycles: where there's no bin, or the file is too big, it leaves the file and says so. Where a deleted
@@ -382,10 +382,16 @@ out different:
 - The waiting in `watch` isn't shared with Linux: its loop is built around `poll`, and stays as it was. Both have the same tests.
 - A folder being watched can keep a USB stick from being ejected while Photos is open. To be looked at in stage 6.
 - **A real, synced OneDrive folder** with fifty made-up photos: Photos says "On OneDrive and this PC" and that deleting goes for every
-  device; deleted and undone, all were as before. On that PC "Files On-Demand" is off, so every file is really there. That's
-  worth knowing: Explorer then has no "Free up space", and there's nothing online-only to protect.
-- **For later:** small pictures of online-only photos (3.2) need a PC with "Files On-Demand" on. Until then such a photo is an empty
-  tile until it's opened. And nobody has yet looked at Photos with OneDrive's own online-only files, only with the test's.
+  device; deleted and undone, all were as before. (With "Files On-Demand" off every file is really there, and Explorer has no "Free up space".)
+- **3.2, with OneDrive's own online-only files:** fifty made-up photos, freed up. Windows gives a small picture of each (`src/engine/only_online.rs`): the
+  first time it says "on its way" (`0x8004B205`), a few seconds later it's there. All fifty were still only online after it, with nothing of them on the
+  drive. The timeline shows them; opening one fetched that one and no other.
+- **When they were taken** is inside the file, so such a photo stood under the day the file last changed. Windows knows it all the same
+  (`System.Photo.DateTaken`), tried with twelve photos from July 2019: they're under their day now, and still only online. OneDrive's program
+  makes the camera's time into the world's with the offset of today: in winter, summer photos are an hour off, so Photos takes it back with the
+  same offset. One of twelve had no date at the first try. So Photos asks up to three times, one time per scan, after everything is shown.
+- **Where they were taken, and the camera, Windows doesn't say.** So photos that are only online aren't on the Map, and People and the searches in
+  photos leave them out. OneDrive's servers know the place: that would take the sign-in of stage 7, which stays where it is in this plan.
 - Linux: all its tests were run on Ubuntu 26.04, for this stage and the ones before. The window hasn't been looked at there.
 
 **Done when** all of that holds on a PC with a real, synced OneDrive folder. **The preview (unsigned zip):** folders on the PC
@@ -448,31 +454,31 @@ Its code is shared and speaks to the server the same way on every system. What's
 password, names of files, and the tests' surroundings. Nobody here has a Nextcloud, so it's tried on a throwaway server with
 made-up people and photos. It needs server version 33 or newer, as on Linux.
 
-- [ ] **5.1 The test server.** Split `tools/nextcloud-server.sh`: `up` starts the server, makes its people and writes what the
+- [x] **5.1 The test server.** Split `tools/nextcloud-server.sh`: `up` starts the server, makes its people and writes what the
   tests need (`account.json`, `dated.jpg`, `clip.mp4`) into `.testlib-nextcloud`; `test` runs the nine tests. New
-  `tools/nextcloud-tests.ps1` does the second part on Windows, with the same variables. `up` runs in WSL with Podman; Windows
+  `tools/windows/nextcloud-tests.ps1` does the second part on Windows, with the same variables. `up` runs in WSL with Podman; Windows
   reaches it at `127.0.0.1:8095`, the only kind of address the tests take. Without WSL: any Linux machine, through
   `ssh -L 8095:127.0.0.1:8095`. `occ` in `tests/nextcloud.rs` runs the command in `DDP_OCC` with `sh -c`: on Windows it
   has to use `cmd /C`, and the command is `wsl podman exec …`, or the same through `ssh`.
-- [ ] **5.2 Certificates.** `authorities()` in the core's `trust.rs` adds Windows' trusted authorities through
+- [x] **5.2 Certificates.** `authorities()` in the core's `trust.rs` adds Windows' trusted authorities through
   `rustls-native-certs`. Without it, a server at home whose authority was added to Windows would be turned down. A certificate
   that isn't trusted is still shown with its fingerprint and asked about.
   Tests: `windows_authorities_are_there` (more than the built-in ones), and by hand a server with a certificate of its own.
-- [ ] **5.3 The password.** In the core, `secret::seal(&[u8]) -> io::Result<Vec<u8>>` and `secret::open(&[u8]) ->
+- [x] **5.3 The password.** In the core, `secret::seal(&[u8]) -> io::Result<Vec<u8>>` and `secret::open(&[u8]) ->
   io::Result<Vec<u8>>`: on Windows `CryptProtectData`, tied to the Windows user; on Linux as it is now, in a file only its
   owner can read. `Account::keep` and `read` use them; `read` also takes a
   plain one, as the test server's script writes it, and `keep` then seals it. It needs no new library, and unlike Windows' Credential Manager it has no
   limit of 2,560 bytes. A password that can't be opened (the folder was copied to another PC) means signing in again, with a
   plain sentence.
   Tests: `a_kept_account_comes_back`, `the_password_isnt_in_the_file`, `a_file_from_elsewhere_asks_to_sign_in`.
-- [ ] **5.4 Connecting.** `NEXTCLOUD` becomes true. With Nextcloud as the only choice, `connect::choose` goes straight to the
+- [x] **5.4 Connecting.** `NEXTCLOUD` becomes true. With Nextcloud as the only choice, `connect::choose` goes straight to the
   server's address. Signing in happens in the browser (`open_link`), as on Linux; the app never sees the person's own password.
-- [ ] **5.5 A folder that Nextcloud's own app syncs.** `synced_folder` finds it in `%APPDATA%\Nextcloud\nextcloud.cfg` through
+- [x] **5.5 A folder that Nextcloud's own app syncs.** `synced_folder` finds it in `%APPDATA%\Nextcloud\nextcloud.cfg` through
   `config_home`; test it with a Windows path (`C:/Users/Zoë/Nextcloud`). That app can keep files online-only too, as OneDrive
   does, so 3.1 counts here as well. For those, the small picture comes from the server (`glance::from_online`) and not from
   the file.
   Test: `an_online_only_file_uses_the_servers_picture`.
-- [ ] **5.6 Names Windows can't have.** A server may hold `10:30.jpg`, `CON.jpg`, `Trip.` or both `A.jpg` and `a.jpg`. They show, open
+- [x] **5.6 Names Windows can't have.** A server may hold `10:30.jpg`, `CON.jpg`, `Trip.` or both `A.jpg` and `a.jpg`. They show, open
   and can be edited; the server's names stay as they are. Only a copy on the PC (cache, "Save a copy", the copy kept before
   deleting) gets a name Windows takes, through one function: `files::local_name(name: &str) -> String`.
   Tests: `names_windows_cant_have_get_another`, `two_names_that_differ_in_capitals_stay_two`.
@@ -483,6 +489,25 @@ made-up people and photos. It needs server version 33 or newer, as on Linux.
 **Done when** 5.7 holds, the Linux tests against the same server still pass, and an account that was connected survives a
 restart of the app. The release notes say that it was tried with a test server only: **find one or two people who use Nextcloud
 on Windows before the first release**.
+
+### Done on 2026-12-29
+
+All nine tests pass on Windows against throwaway servers of versions 33, 34 and 35, in Podman on a Linux PC; on Linux against 35, and against 34 before these changes. Windows reaches the server
+through `ssh`, which `tools/windows/nextcloud-tests.ps1` sets up for as long as the tests run.
+
+- **The password** is sealed by Windows for its user (`secret.rs` in the core). If it can't be opened, because the folder came from another PC, the
+  account stays, and the server's first answer leads to "Connect it again".
+- **Certificates:** Windows' own authorities count too. The files where Linux keeps them aren't looked for on Windows: there, anybody
+  could make a `C:\etc`.
+- **Names Windows can't have** matter most where a copy is kept before a photo is changed: `10:30.jpg` would have become a hidden part of
+  a file called `10`. All such places use `files::local_name`.
+- **Online-only files in a folder that Nextcloud's app syncs** show the server's picture, found by going down the account's list folder by folder.
+  Nextcloud's app itself wasn't tried, only files made the same way.
+- What a server can't draw (HEIC, AVIF, videos) Photos draws itself, with the libraries of stage 4.
+
+**Not tried:** the part of 5.7 that's done by hand, so connecting through the browser in the window, too; a server with a certificate of its own; and a big
+video with the network cut halfway (the core has tests with a pretend server for that). **Known:** a photo right in the top folder whose name begins with
+one letter and a colon ("a:b.jpg") isn't shown on Windows.
 
 ## Stage 6: a Windows release (medium)
 

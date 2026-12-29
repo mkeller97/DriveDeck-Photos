@@ -136,7 +136,6 @@ pub fn help(kind: Kind) -> Help {
 /// `fixed`: a system whose own files don't change while it runs (Silverblue, Bazzite).
 /// `split`: Debian's libheif comes in parts.
 #[cfg(any(not(windows), test))]
-#[cfg(any(not(windows), test))]
 fn command(os_release: &str, kind: Kind, fixed: bool, split: bool) -> String {
     let of = |key: &str| {
         os_release

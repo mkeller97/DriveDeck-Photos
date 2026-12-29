@@ -1041,7 +1041,7 @@ fn details(account: &str, path: &str, c: &Cloud, p: &Photo) -> Result<Metadata, 
         .prefix("ddp-head-")
         .tempdir()
         .map_err(unkept)?;
-    let file = dir.path().join(&c.name);
+    let file = dir.path().join(crate::storage::files::local_name(&c.name));
     std::fs::write(&file, &head).map_err(unkept)?;
     std::fs::File::options()
         .write(true)

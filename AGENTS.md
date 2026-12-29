@@ -7,7 +7,7 @@ Windows on this branch. Read these first:
 - `docs/port-plan.md`: the port to Windows, stage by stage: what's done, what was found out, what comes next.
 - `README.md`: what it does, for the people who use it.
 
-**Where the port is:** stages 0 to 4 are done; next is stage 5 (Nextcloud). The ticks in `docs/port-plan.md` are what counts:
+**Where the port is:** stages 0 to 5 are done; next is stage 6 (the installer). The ticks in `docs/port-plan.md` are what counts:
 keep them right.
 
 ## Rules
@@ -108,7 +108,16 @@ All of it lands in `/var/tmp/ddp-linux-test` (or `$DDP_TOOLS`), the build folder
   libraries when it needs them.
 - With `packaging/build.sh` come the packages, with `tools/shot.sh` pictures of the window.
 
-**Nextcloud** (stage 5 of the port) is tried on a throwaway server: `tools/nextcloud-server.sh`, with Podman or Docker.
+**Nextcloud** is tried on a throwaway server, with Podman or Docker: `tools/nextcloud-server.sh 34` starts it and runs the nine tests, `stop` takes it away.
+For Windows, start it on a Linux PC with `tools/nextcloud-server.sh up 34`. Then on Windows, in Git Bash:
+
+```bash
+. tools/windows/env.sh
+MSYS2_ARG_CONV_EXCL='*' powershell -ExecutionPolicy Bypass -File tools/windows/nextcloud-tests.ps1 -Server me@linux-pc -Project /where/the/project/is
+```
+
+It gets what the tests need through `scp`, and the server through `ssh`: a key has to be set up for both. (Without the first word, Git Bash makes a Windows
+path of the last one.)
 
 ## A checkout on each system
 
