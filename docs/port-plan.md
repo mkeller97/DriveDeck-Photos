@@ -33,8 +33,9 @@ As of 2026-12-29, on the branch `windows-port`. What was found out is told in fu
 | 1 Core library | **done** | `drivedeck-core` is a copy in `crates/`, and works on Windows: folders, renaming that never replaces, long paths, language |
 | 2 It opens | **done** | The timeline and the viewer run, the synced OneDrive folder is found by itself. The tests found several things that compile and are wrong on Windows, all put right |
 | 3 Safe | **done**, but for 3.2 | Deleting goes to the Recycle Bin and comes back as it was; changes from outside show by themselves; of fifty online-only files none is fetched unasked. Left for later: small pictures of online-only photos |
-| 4 HEIC, video, RAW | next | |
-| 5 Nextcloud, 6 Windows release | open | |
+| 4 HEIC, video, RAW | **done** | Photos brings its own libraries for them, built from source by one script. HEIC, AVIF, RAW, HEVC and Live Photos show, also from folders with other letters and very long paths. Only tried with made-up files |
+| 5 Nextcloud | next | |
+| 6 Windows release | open | |
 | 7 OneDrive sign-in, 8 macOS, 9 polish | optional or waiting | |
 
 **Tests:** all that can run pass, on Windows 11 and on Ubuntu 26.04 (`tools/windows/test.sh`, `tools/linux/test.sh`). About 25 more need a
@@ -393,20 +394,53 @@ a text of its own for Windows. If many of the photos are HEIC from an iPhone, do
 
 ## Stage 4: HEIC, video and RAW (medium)
 
-- [ ] **4.1 Finding them.** `src/engine/lib_file.rs`: `pub fn open(names: &[&str]) -> Option<libloading::Library>`. On Windows
-  it looks **only** in the app's own folder, by whole path, so a planted DLL elsewhere is never loaded. Linux as now.
-- [ ] **4.2 HEIC.** Read the file ourselves and hand it over with `heif_context_read_from_memory_without_copy`, so Windows'
+- [x] **4.1 Finding them.** `src/engine/lib_file.rs`: `pub fn open(system: &[String], ours: &str) -> Option<libloading::Library>`. On Windows
+  it looks **only** in the app's own folder (`lib`), by whole path, so a planted DLL elsewhere is never loaded. Linux as now.
+- [x] **4.2 HEIC.** Read the file ourselves and hand it over with `heif_context_read_from_memory_without_copy`, so Windows'
   path rules (letters beyond ASCII, more than 260 characters) don't matter. The bytes have to outlive the context.
-- [ ] **4.3 mpv.** Paths as UTF-8 on Windows. `setlocale(LC_NUMERIC, "C")` with Windows' own number for it. The
+- [x] **4.3 mpv.** Paths as UTF-8 on Windows. `setlocale(LC_NUMERIC, "C")` with Windows' own number for it. The
   `ffmpeg` program is only used by tests, so it's needed on the CI machines and never shipped.
-- [ ] **4.4 Building the libraries.** `packaging/libs/`: scripts with pinned versions and checksums for libheif with libde265 and
-  dav1d, libmpv with FFmpeg, and LibRaw. They write `BUNDLED-LIBRARIES.txt` and the source archive (traps 2 to 5), and are built with
-  llvm-mingw, so they don't need Microsoft's runtime either. CI looks
+- [x] **4.4 Building the libraries.** `packaging/windows-libs/build.sh`: a script with pinned versions and checksums for libheif with libde265 and
+  dav1d, libmpv with FFmpeg, and LibRaw. It writes `BUNDLED-LIBRARIES.txt` and the source archive (traps 2 to 5), and builds with
+  llvm-mingw, so the libraries don't need Microsoft's runtime either. CI looks
   at FFmpeg's configure line and fails on `--enable-nonfree`.
 
 **Done when** `drivedeck-photos --check` says yes to all four kinds on a fresh system, and an iPhone's HEIC, an AVIF, a RAW file
 without a big preview, an HEVC video and a Live Photo all show. The path tests use `C:\Fotos\Zoë 日本\…` and one path of more
 than 260 characters.
+
+### Done on 2026-12-29
+
+`drivedeck-photos --check` says yes to all four kinds with the folder `lib` beside the program, and no to all four without it, on a `PATH`
+with nothing but Windows in it.
+
+**The libraries**, built on Linux from their own sources by one script, in five minutes, and once more from an empty folder:
+
+| File | Size | What's in it |
+|---|---|---|
+| `libheif.dll`, `libde265.dll` | 5.3 and 1.6 MB | HEIC and AVIF, decoding only: no x265 |
+| `libraw_r.dll` | 1.6 MB | RAW |
+| `libmpv-2.dll` | 37 MB | mpv, FFmpeg (LGPL, nothing non-free), and what they need |
+
+They ask for no DLL but Windows' own; the script checks that, and FFmpeg's configure line. FFmpeg's program is built along for the tests and not
+shipped. The sources, 97 MB, belong beside each release.
+
+**Tried, on Windows 11:**
+
+- `tests/formats.rs`: HEIC, AVIF, a video and a RAW photo (made up, without any preview in it) from an ordinary folder, from
+  `Zoë 日本 – Ünï`, and from a path of more than 300 characters. Damaged HEIC files do no harm.
+- In the window: HEIC of 12 megapixels with its moving part (Live Photo), HEVC with 10 bits, H.264, AV1, VP9, and a video that was filmed
+  upright. HEVC and H.264 play.
+
+**What was found out:**
+
+- One word of mpv's build description had to be changed: decoding on the graphics card needs a file that it otherwise only takes along with its own
+  Direct3D output. `BUNDLED-LIBRARIES.txt` says so.
+- LibRaw's own build makes no DLL with this compiler, so the script links it.
+- A shell function that's called as `f || …` goes on after an error inside it: the first build looked finished and wasn't.
+
+**Not tried:** photos and videos from a real iPhone, and a RAW file of a real camera (the site with free ones, raw.pixls.us, didn't answer).
+All of these were made up here. Nor the CI job that builds the libraries, nor a PC without a graphics card.
 
 ## Stage 5: Nextcloud (medium)
 

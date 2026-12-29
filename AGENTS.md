@@ -7,7 +7,7 @@ Windows on this branch. Read these first:
 - `docs/port-plan.md`: the port to Windows, stage by stage: what's done, what was found out, what comes next.
 - `README.md`: what it does, for the people who use it.
 
-**Where the port is:** stages 0 to 3 are done; next is stage 4 (HEIC, video, RAW). The ticks in `docs/port-plan.md` are what counts:
+**Where the port is:** stages 0 to 4 are done; next is stage 5 (Nextcloud). The ticks in `docs/port-plan.md` are what counts:
 keep them right.
 
 ## Rules
@@ -66,6 +66,11 @@ powershell -ExecutionPolicy Bypass -File tools\windows\photos.ps1 -Folder ..\Dri
 The second one takes pictures of Photos' own window, so that an agent can see it too: `look.png`, and `look-photo.png` after the
 click. The window is 1280 x 800 the first time.
 
+**HEIC, videos and RAW** need the libraries that come with Photos on Windows. They're built on Linux (`packaging/windows-libs/build.sh`, about
+five minutes; what it needs is at its top). Put what it makes in `out` into `../DriveDeck-tools/windows-libs`: `test.sh` and `photos.ps1` take
+it from there. Without it, these tests are skipped and such files don't show. A program that's started otherwise looks in the folder `lib` beside
+it, and one built for developing also in `DDP_LIBS`; nowhere else.
+
 **By hand, without the sandbox,** Photos keeps its things in `%APPDATA%\drivedeck-photos` (settings), `%LOCALAPPDATA%\drivedeck-photos`
 (library) and `%LOCALAPPDATA%\DriveDeck\cache`. `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` win over these.
 
@@ -113,7 +118,7 @@ copied from Windows to Linux takes CRLF line ends along, and Git settings that a
 
 ```bash
 git config core.ignorecase false; git config core.filemode true; git config core.symlinks true; git config core.autocrlf input
-git reset --hard
+git rm -rq --cached . && git reset --hard      # (all files are written anew: a reset alone leaves those with CRLF as they are)
 ```
 
 ## Where what is
@@ -126,6 +131,7 @@ git reset --hard
 | `src/engine/` | pictures, videos, what's read from them, the AI |
 | `src/{blur,bright,shine,clipboard,watch,desktop}/` | what talks to the desktop: `linux.rs` and `windows.rs` behind the same functions in `mod.rs` |
 | `crates/drivedeck-core/` | shared with DriveDeck, a copy of its version 1.8.0: folders, Microsoft Graph, Nextcloud, translations. Unchanged in one commit and ported in the next, so that it can be handed back |
+| `packaging/windows-libs/` | builds what opens HEIC, videos and RAW on Windows |
 | `deny.toml` | the licences that are fine |
 
 What isn't there on Windows yet is stubbed in its `windows.rs`, which names the stage it comes with.

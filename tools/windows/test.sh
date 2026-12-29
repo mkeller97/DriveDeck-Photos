@@ -9,6 +9,10 @@ set -euo pipefail
 B="$DDP_TOOLS/box-test"; mkdir -p "$B"/{config,data,cache}
 XDG_CONFIG_HOME=$(cygpath -w "$B/config") XDG_DATA_HOME=$(cygpath -w "$B/data") XDG_CACHE_HOME=$(cygpath -w "$B/cache")
 export XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
+# (the libraries for HEIC, videos and RAW, when they're there: packaging/windows-libs)
+if [ -d "$DDP_TOOLS/windows-libs/lib" ]; then
+  DDP_LIBS=$(cygpath -w "$DDP_TOOLS/windows-libs/lib"); export DDP_LIBS PATH="$DDP_TOOLS/windows-libs/test:$PATH"
+fi
 if [ $# -gt 0 ]; then exec cargo test --locked --workspace "$@"; fi
 cargo fmt --all --check
 cargo deny --locked --all-features check licenses sources

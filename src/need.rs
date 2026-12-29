@@ -67,7 +67,7 @@ pub struct Help {
 
 #[cfg(windows)]
 pub fn help(kind: Kind) -> Help {
-    // (what's needed will come with Photos itself there: docs/port-plan.md, stage 4)
+    // (what opens them comes with Photos there: it's only missing when somebody took it away)
     Help {
         title: match kind {
             Kind::Heic => tr!("HEIC photos need one more thing"),
@@ -75,7 +75,7 @@ pub fn help(kind: Kind) -> Help {
             Kind::Video => tr!("Videos need one more thing"),
         },
         text: tr!(
-            "Photos for Windows can't show these yet. They stay in your folders as they are."
+            "Photos brings along what opens these, but it's missing here. Install Photos again."
         ),
         command: String::new(),
     }

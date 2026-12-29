@@ -2807,8 +2807,8 @@ msgstr "Video's hebben nog één ding nodig"
 msgid "In a folder on this computer, or on OneDrive. They stay where they are."
 msgstr "In een map op deze computer of op OneDrive. Ze blijven waar ze zijn."
 
-msgid "Photos for Windows can't show these yet. They stay in your folders as they are."
-msgstr "Photos voor Windows kan deze nog niet tonen. Ze blijven in je mappen zoals ze zijn."
+msgid "Photos brings along what opens these, but it's missing here. Install Photos again."
+msgstr "Foto's brengt mee wat deze opent, maar hier ontbreekt het. Installeer Foto's opnieuw."
 
 msgid "Photos plays videos with mpv, a free player that isn't on your system yet."
 msgstr "Foto's speelt video's af met mpv, een gratis speler die nog niet op je systeem staat."

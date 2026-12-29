@@ -2807,8 +2807,8 @@ msgstr "Ai video serve ancora una cosa"
 msgid "In a folder on this computer, or on OneDrive. They stay where they are."
 msgstr "In una cartella su questo computer o su OneDrive. Restano dove sono."
 
-msgid "Photos for Windows can't show these yet. They stay in your folders as they are."
-msgstr "Photos per Windows non può ancora mostrarli. Restano nelle tue cartelle così come sono."
+msgid "Photos brings along what opens these, but it's missing here. Install Photos again."
+msgstr "Foto include ciò che apre questi file, ma qui manca. Installa di nuovo Foto."
 
 msgid "Photos plays videos with mpv, a free player that isn't on your system yet."
 msgstr "Foto riproduce i video con mpv, un lettore gratuito che non è ancora sul tuo sistema."

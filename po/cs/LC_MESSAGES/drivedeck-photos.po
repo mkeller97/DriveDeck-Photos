@@ -2828,8 +2828,8 @@ msgstr "Videa potřebují ještě jednu věc"
 msgid "In a folder on this computer, or on OneDrive. They stay where they are."
 msgstr "Ve složce v tomto počítači nebo na OneDrive. Zůstanou tam, kde jsou."
 
-msgid "Photos for Windows can't show these yet. They stay in your folders as they are."
-msgstr "Photos pro Windows je zatím neumí zobrazit. Ve vašich složkách zůstávají tak, jak jsou."
+msgid "Photos brings along what opens these, but it's missing here. Install Photos again."
+msgstr "Photos si přináší to, co je otevírá, ale tady to chybí. Nainstalujte Photos znovu."
 
 msgid "Photos plays videos with mpv, a free player that isn't on your system yet."
 msgstr "Photos přehrává videa pomocí mpv, přehrávače zdarma, který v systému zatím není."
