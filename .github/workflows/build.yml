@@ -43,8 +43,31 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
 
+  # What opens HEIC, videos and RAW on Windows, from its own sources. (Built again only when the script changes.)
+  windows-libs:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    steps:
+      - name: Install what the script needs
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends bash ca-certificates curl gcc git libc6-dev make nasm patch perl pkg-config python3 python3-venv xz-utils
+      - uses: actions/checkout@v7
+      - id: kept
+        uses: actions/cache@v5
+        with:
+          path: /var/tmp/ddp-windows-libs/out
+          key: windows-libs-${{ hashFiles('packaging/windows-libs/build.sh') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: packaging/windows-libs/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-libs
+          path: /var/tmp/ddp-windows-libs/out
+
   # Windows, built so that it needs no runtime of Microsoft's (docs/port-plan.md)
   check-windows:
+    needs: windows-libs
     runs-on: windows-latest
     env:
       LLVM: llvm-mingw-20261215-ucrt-x86_64
@@ -67,8 +90,13 @@ jobs:
           cygpath -w "$RUNNER_TEMP/$LLVM/bin" >> "$GITHUB_PATH"
           rustup target add x86_64-pc-windows-gnullvm
           rustup component add clippy
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-libs
+          path: windows-libs
       - name: Lint and test
         run: |
+          export DDP_LIBS="$(cygpath -w "$PWD/windows-libs/lib")" PATH="$PWD/windows-libs/test:$PATH"
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
 

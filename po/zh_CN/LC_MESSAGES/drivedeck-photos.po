@@ -2786,8 +2786,8 @@ msgstr "视频还需要一样东西"
 msgid "In a folder on this computer, or on OneDrive. They stay where they are."
 msgstr "在这台电脑的文件夹中，或 OneDrive 上。它们会留在原处。"
 
-msgid "Photos for Windows can't show these yet. They stay in your folders as they are."
-msgstr "Windows 版 Photos 目前还无法显示它们。它们会原样保留在你的文件夹中。"
+msgid "Photos brings along what opens these, but it's missing here. Install Photos again."
+msgstr "“照片”自带打开这些文件所需的组件，但这里缺少它。请重新安装“照片”。"
 
 msgid "Photos plays videos with mpv, a free player that isn't on your system yet."
 msgstr "“照片”使用免费播放器 mpv 播放视频，你的系统上还没有它。"

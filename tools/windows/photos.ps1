@@ -7,11 +7,17 @@ param([string]$Folder, [string]$Out, [int]$Wait = 8, [string]$Do = '', [string]$
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $tools = if ($env:DDP_TOOLS) { $env:DDP_TOOLS } else { Join-Path (Split-Path $root) 'DriveDeck-tools' }
 if (-not $Box) { $Box = Join-Path $tools 'box' }
+# (whole paths: Photos doesn't take others for its folders, and would use your own settings)
+$Box = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Box)
+if ($Out) { $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out) }
 foreach ($d in 'config\drivedeck-photos', 'data', 'cache') { New-Item -ItemType Directory -Force (Join-Path $Box $d) | Out-Null }
 if (-not $Exe) {
   # (a copy: a program that runs can't be built again)
   $Exe = Join-Path $Box 'photos.exe'; $new = Join-Path $root 'target\debug\drivedeck-photos.exe'
   try { Copy-Item -LiteralPath $new $Exe -Force -ErrorAction Stop } catch { "(the one from before is used: $($_.Exception.Message))" }
+  # (and the libraries for HEIC, videos and RAW beside it, as in the package)
+  $libs = Join-Path $tools 'windows-libs\lib'
+  if (Test-Path $libs) { New-Item -ItemType Directory -Force (Join-Path $Box 'lib') | Out-Null; Copy-Item "$libs\*" (Join-Path $Box 'lib') -Force -ErrorAction SilentlyContinue }
 }
 if ($Folder) {
   $json = @{ folders = @((Resolve-Path -LiteralPath $Folder).Path); no_updates = $true } | ConvertTo-Json

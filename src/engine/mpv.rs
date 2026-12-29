@@ -98,9 +98,8 @@ fn find() -> Option<Lib> {
         // (it reads numbers the C way, whatever the language)
         libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
         // (1: Ubuntu 22.04's and Debian 11's; what's used here is the same in both)
-        let l = ["libmpv.so.2", "libmpv.so.1"]
-            .iter()
-            .find_map(|n| libloading::Library::new(n).ok())?;
+        let names = ["libmpv.so.2", "libmpv.so.1"].map(String::from);
+        let l = super::lib_file::open(&names, "libmpv-2.dll")?;
         macro_rules! get {
             ($n:literal) => {
                 *l.get(concat!($n, "\0").as_bytes()).ok()?
