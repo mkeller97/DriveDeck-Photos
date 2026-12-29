@@ -57,7 +57,7 @@ closed SDK, and anything with no licence stated.
 | Clipboard | `arboard` 3.7 (in `Cargo.lock` already) | MIT or Apache-2.0 | Yes |
 | Folder watching | `notify` 9 | CC0-1.0 | Yes |
 | Plain Windows paths | `dunce` 1.0 | CC0-1.0, MIT-0 or Apache-2.0 | Yes |
-| Screen stays on | `keepawake` 0.6 | MIT | Yes |
+| Which folders OneDrive syncs | `windows-registry` 0.101 | MIT or Apache-2.0 | Yes |
 | Random numbers | `getrandom` | MIT or Apache-2.0 | Yes |
 | Windows' trusted certificates (stage 5) | `rustls-native-certs` 0.8 | Apache-2.0, ISC or MIT | Yes |
 | macOS calls (stage 8) | `objc2`, `objc2-foundation`, `objc2-app-kit` | MIT; app-kit Zlib, Apache-2.0 or MIT | Yes |
@@ -218,9 +218,9 @@ compiled and linted, from Windows: **its tests still have to be run on Linux**, 
 
 ## Stage 2: it opens (medium)
 
-- [ ] **2.1 CI.** A job `check-windows` runs `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`. It may
+- [x] **2.1 CI.** A job `check-windows` runs `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked`. It may
   fail until the end of this stage, and is required from then on.
-- [ ] **2.2 Split the desktop modules.** `clipboard` (with `clipboard_x` as part of its Linux side), `blur`, `bright`, `shine`,
+- [x] **2.2 Split the desktop modules.** `clipboard` (with `clipboard_x` as part of its Linux side), `blur`, `bright`, `shine`,
   `watch`, `desktop`, `update` and `need`. Until its stage comes, the Windows side answers "not here":
 
   | Function | Answer |
@@ -231,19 +231,19 @@ compiled and linted, from Windows: **its tests still have to be run on Linux**, 
 
   `bright::layer` and `bright::meaning` have Wayland types in their signatures and are only used by `shine`: they become
   Linux-only. Pure code (`bright::cut`, `Place`, `Sheet`) stays shared.
-- [ ] **2.3 Library keys.** In `src/storage/mod.rs`: `pub fn key(rel: &Path) -> String`, the parts joined by `/`. Use it
+- [x] **2.3 Library keys.** In `src/storage/mod.rs`: `pub fn key(rel: &Path) -> String`, the parts joined by `/`. Use it
   wherever a relative path becomes text: `as_prefix` and `list` in `sources.rs`, `Watch::add`, `changes.rs:1299`,
   `online.rs:617`, `share.rs:49`, `app.rs:4120` and `files.rs:666` and `685` (where those become text).
   Tests: `keys_have_slashes_everywhere` (`Trips/North/a.jpg` built with `Path::join`), and
   `a_left_out_folder_stays_out` run on Windows.
-- [ ] **2.4 Real paths.** `pub fn real(p: &Path) -> PathBuf` in `src/storage/mod.rs`, made with `dunce::canonicalize`, replaces
+- [x] **2.4 Real paths.** `pub fn real(p: &Path) -> PathBuf` in `src/storage/mod.rs`, made with `dunce::canonicalize`, replaces
   every `canonicalize` outside `shot.rs` and the AppImage code.
   Test (Windows): `a_real_path_has_no_prefix`.
-- [ ] **2.5 Pickers and links.** `pick_folder`, `pick_photos` and `pick_photo` return `std::io::Result<…>` in place of
+- [x] **2.5 Pickers and links.** `pick_folder`, `pick_photos` and `pick_photo` return `std::io::Result<…>` in place of
   `zbus::Result<…>`. Windows uses `rfd`. `open_link` uses `ShellExecuteW`; new `open_bin()` takes the place of
   `open_link("trash:/")`; `show_in_file_manager` uses `SHOpenFolderAndSelectItems`. `pictures()` and `downloads()` ask
   `SHGetKnownFolderPath`, because OneDrive's backup often moves Pictures into its own folder.
-- [ ] **2.6 The OneDrive folder.** `pub fn synced_folders() -> Vec<Synced>` in `src/storage/onedrive/`, with
+- [x] **2.6 The OneDrive folder.** `pub fn synced_folders() -> Vec<Synced>` in `src/storage/onedrive/`, with
   `pub struct Synced { pub name: String, pub root: PathBuf }`. On Windows it reads `UserFolder` and `DisplayName` of each key in
   `HKCU\Software\Microsoft\OneDrive\Accounts`, and passes by those with no `UserFolder` (there are such keys on a PC with only
   a personal account) or whose folder isn't there. On Linux it's empty.
@@ -255,21 +255,29 @@ compiled and linted, from Windows: **its tests still have to be run on Linux**, 
 
   Tests: `a_key_without_a_folder_is_passed_by`, `pictures_inside_onedrive_shows_once`,
   `deleting_in_the_onedrive_folder_says_every_device`.
-- [ ] **2.7 What isn't offered yet.** Two switches in `src/storage/mod.rs`, both false on Windows and true on Linux:
+- [x] **2.7 What isn't offered yet.** Two switches in `src/storage/mod.rs`, both false on Windows and true on Linux:
   `pub const NEXTCLOUD: bool` (true from stage 5) and `pub const ONEDRIVE_SIGN_IN: bool` (stage 7). With both off, "Add an
   account…" is hidden in both places in `ui/app.slint`. "Sync with your other computers" goes with the second. The unit tests of
   both services run on Windows from the start, so their code can't go stale meanwhile.
-- [ ] **2.8 The rest that doesn't compile.** `read_exact_at` becomes a small shared function (`seek_read` in a loop on
+- [x] **2.8 The rest that doesn't compile.** `read_exact_at` becomes a small shared function (`seek_read` in a loop on
   Windows). `motion::video` returns a `tempfile::NamedTempFile` on Windows, and `play_motion` plays its path. `stand_back` uses
   `SetThreadPriority`, `on_battery` uses `GetSystemPowerStatus`. `HOME` is read through `core::home()`, and random bytes come
   from `getrandom`. `copies.rs` tells two names of one file apart by device and inode: on Windows by `real`. `posix_fadvise`
   in `metadata.rs` is a hint for Linux only. `online.rs` and `online/nextcloud.rs` make their folders with
   `core::create_private_dir`.
   Tests: `a_password_can_be_set_and_opens` on both systems, `a_report_never_has_the_home_folder` with a Windows path.
-- [ ] **2.9 No console window** on Windows: `windows_subsystem = "windows"`. `--scan`, `--check`, `--version` and
+- [x] **2.9 No console window** on Windows: `windows_subsystem = "windows"`. `--scan`, `--check`, `--version` and
   `--forget-password` attach to the console they were started from, or they would print nothing.
-- [ ] **2.10 Tests with Linux paths.** 36 lines in the tests name paths like `/tmp` or `/c/one`. Use `tempfile` where files are
+- [x] **2.10 Tests with Linux paths.** 36 lines in the tests name paths like `/tmp` or `/c/one`. Use `tempfile` where files are
   really touched, and mark the tests of Linux-only code `#[cfg(target_os = "linux")]`. No other test may be switched off.
+
+**Done on 2026-12-29** on one PC, with 72 made-up photos. What turned out different from what's planned above:
+- The tests found five things that compile and are wrong on Windows, all put right: a file's date can only be changed when it's
+  opened for writing (so what was looked at last didn't count as that, and map pictures never as new), the same for `sync_all`,
+  "trips" finds "Trips" (so the wrong spelling was kept), and two names of one file counted as two copies.
+- `share::spots`, `metered`, copying and watching aren't there yet, as planned. Dropping files on the window comes through Slint.
+- Keeping the screen on needs one call of Windows' own, so `keepawake` isn't used.
+- Linux: compiled and linted from Windows; **its tests still have to be run there.** `check-windows` hasn't run on GitHub yet.
 
 **Done when** all jobs pass, and on a real Windows PC the app opens, a folder can be added, and its JPEG, PNG, WebP, TIFF and
 GIF photos show in the timeline and can be opened. **Use a folder with copies only,
@@ -388,8 +396,7 @@ on Windows before the first release**.
 
 - [ ] **6.1 Clipboard and dropping.** `arboard`: pictures (the PNG is decoded first, on a thread), files and text, both ways.
   Dropped files already come through `on_winit_window_event`, which Windows sends as X11 does.
-- [ ] **6.2 Small things.** `player::awake` with `keepawake`; `glance::metered` with `INetworkCostManager`; `wants_calm` with
-  `SPI_GETCLIENTAREAANIMATION`; the `.ico` and version details in the program file; `report.rs` names the system.
+- [ ] **6.2 Small things.** `glance::metered` with `INetworkCostManager`; the `.ico` and version details in the program file; `report.rs` names the system.
 - [ ] **6.3 Installer.** `packaging/windows/installer.nsi`, for one user, so no administrator is needed. Start menu, uninstaller
   that leaves the library and settings alone, "Open with" without taking over any file type. The runtime steps only if the
   fallback is used.
