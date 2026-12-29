@@ -8,10 +8,13 @@ authors = ["sweatshopking"]
 repository = "https://github.com/sweatshopking/DriveDeck-Photos"
 publish = false
 
+[workspace]
+members = ["crates/drivedeck-core"]
+
 [dependencies]
-# accounts, Microsoft Graph, Nextcloud, and translations, shared with DriveDeck: its version 1.8.0 and the Nextcloud part
-# (To try a change there: cargo build --config 'patch."https://github.com/sweatshopking/DriveDeck".drivedeck-core.path="../drivedeck/crates/drivedeck-core"')
-drivedeck-core = { git = "https://github.com/sweatshopking/DriveDeck", rev = "fdc83e1ab2cfffe9e8f69d1c3a982bee359fa8a5" }
+# accounts, Microsoft Graph, Nextcloud, and translations, shared with DriveDeck: a copy of its version 1.8.0 (fdc83e1), to be
+# handed back if DriveDeck wants what was changed for Windows
+drivedeck-core = { path = "crates/drivedeck-core" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 # draws the map inside the app (in the build already, through the window toolkit)
 tiny-skia = "0.12"
