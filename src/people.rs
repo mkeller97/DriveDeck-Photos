@@ -374,6 +374,8 @@ pub fn cover(key: i64, photo: &Path) -> Option<RgbaImage> {
     }
     let img = match &far {
         Some(f) => image::open(crate::online::preview(f).ok()?).ok()?,
+        // (one that would be fetched for it waits)
+        None if crate::storage::files::is_online_only(photo) => return None,
         None => thumbs::decode(photo)?,
     };
     let (x, y, side) = square(at, img.width(), img.height());

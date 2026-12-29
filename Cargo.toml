@@ -68,11 +68,15 @@ x11rb = "0.13"
 [target.'cfg(windows)'.dependencies]
 # where files really are, without the "\\?\" Windows puts before it
 dunce = "1"
+# photos that come and go in the shown folders
+notify = { version = "9", default-features = false }
+# the Recycle Bin: this version never deletes anything for good
+trash = { version = "5.4.2", default-features = false, features = ["coinit_apartmentthreaded"] }
 # the pickers for folders and files
 rfd = { version = "0.18", default-features = false }
 # which folders OneDrive syncs
 windows-registry = "0.101"
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Console", "Win32_System_Power", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Power", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [features]
 # pictures of the window for checks (tools/shot.sh only; never in a release)
@@ -81,6 +85,10 @@ shots = ["drivedeck-core/test-driver"]
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # makes the HEIC photos the tests read (what Ubuntu 24.04 has is enough)
 libheif-rs = { version = "2", default-features = false, features = ["v1_17"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# makes files that are only online, as OneDrive does (tests/online_only.rs)
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_CloudFilters", "Win32_Storage_FileSystem", "Win32_System_CorrelationVector"] }
 
 [build-dependencies]
 slint-build = "1.18.1"

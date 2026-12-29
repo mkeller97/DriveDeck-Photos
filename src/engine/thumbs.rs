@@ -162,6 +162,10 @@ pub fn large(t: &Thumbnailer, path: &Path) -> Option<PathBuf> {
     if t.is_failed(path) {
         return None;
     }
+    // (it would be fetched for that: no failure either, it's made once it's here)
+    if crate::storage::files::is_online_only(path) {
+        return None;
+    }
     let fp = FlatpakPathBuf::build(path, path);
     let video = super::file_types::is_supported_video(path);
     if crate::need::kind(path).is_some_and(|k| !crate::need::works(k)) {

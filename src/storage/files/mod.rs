@@ -59,6 +59,62 @@ pub fn which(file: &Path) -> Option<(u64, u64)> {
     }
 }
 
+/// Whether a file is listed here, but what's in it is only online: OneDrive's own program on Windows
+/// shows every file that way, and fetches one when somebody reads it. So nothing may read it unasked.
+pub fn is_online_only(file: &Path) -> bool {
+    std::fs::symlink_metadata(file).is_ok_and(|m| is_placeholder(&m))
+}
+
+/// (It's to be fetched when it's read, when it's opened, or it lies on something slow and far.)
+#[cfg(windows)]
+fn is_placeholder(m: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    };
+    const AWAY: u32 = FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN
+        | FILE_ATTRIBUTE_OFFLINE;
+    m.file_attributes() & AWAY != 0
+}
+
+/// (On Linux what's only online isn't in the folder at all.)
+#[cfg(not(windows))]
+fn is_placeholder(_: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// For work that nobody asked for: an error when reading this file would have it fetched.
+pub fn only_if_here(file: &Path) -> Result<()> {
+    match is_online_only(file) {
+        true => Err(ErrorKind::WouldBlock.into()),
+        false => Ok(()),
+    }
+}
+
+/// Does something with a file that another program may have open just now (OneDrive's, while it uploads
+/// it): on Windows that's tried again for a moment. If it stays so, the error says it in plain words.
+fn patiently<T>(mut what: impl FnMut() -> Result<T>) -> Result<T> {
+    // (ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION; and ERROR_ACCESS_DENIED for a file that's being replaced)
+    let busy = |e: &Error| cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33 | 5));
+    for _ in 0..20 {
+        match what() {
+            Err(e) if busy(&e) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            done => return done,
+        }
+    }
+    what().map_err(|e| match e.raw_os_error() {
+        Some(32 | 33) if cfg!(windows) => in_use(),
+        _ => e,
+    })
+}
+
+fn in_use() -> Error {
+    Error::other(tr!(
+        "Another program has the file open. Try again in a moment."
+    ))
+}
+
 /// "a.jpg" -> "a (2).jpg".
 pub fn numbered(name: &str, n: usize) -> String {
     let name = &shorter(name, LONGEST - 8);
@@ -71,7 +127,7 @@ pub fn numbered(name: &str, n: usize) -> String {
 /// Moves a file without ever replacing one. To another drive: copied, checked, and only then
 /// taken away from where it was.
 fn carry(from: &Path, to: &Path) -> Result<()> {
-    match rename_noreplace(from, to) {
+    match patiently(|| rename_noreplace(from, to)) {
         Err(e) if e.kind() == ErrorKind::CrossesDevices => {}
         // (network drives and some Windows ones can't promise that: a second name for the file,
         // which never replaces one either, then the first name taken away; else a copy)
@@ -314,7 +370,7 @@ pub fn write_over(file: &Path, bytes: &[u8]) -> Result<()> {
         if (now.len(), now.modified()?) != (old.len(), old.modified()?) {
             return Err(Error::other(tr!("The file changed meanwhile. Try again.")));
         }
-        std::fs::rename(&tmp, file)
+        patiently(|| std::fs::rename(&tmp, file))
     });
     if done.is_err() {
         let _ = std::fs::remove_file(&tmp);
@@ -581,7 +637,7 @@ pub fn put_back(root: &Path, now: &str, before: &str) -> Result<String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::fs;
 
@@ -626,6 +682,157 @@ mod tests {
             c.args(["/C", "mklink", "/J"]).arg(at).arg(to);
             assert!(c.output().unwrap().status.success());
         }
+    }
+
+    /// Marks a file as one that's only online, as far as anybody can: Windows keeps the other marks to itself.
+    #[cfg(windows)]
+    pub(crate) fn make_online_only(f: &Path) {
+        use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_OFFLINE, SetFileAttributesW};
+        let path = drivedeck_core::core::wide(f).unwrap();
+        // SAFETY: a path that ends in a zero
+        assert!(unsafe { SetFileAttributesW(path.as_ptr(), FILE_ATTRIBUTE_OFFLINE) } != 0);
+        assert!(is_online_only(f));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_deleted_photo_comes_back() {
+        let d = Dir::new("bin");
+        let a = d.put("Trips/Zoë 日本 100%.jpg", "one");
+        let changed = fs::metadata(&a).unwrap().modified().unwrap();
+        let t = trash(&a, &d.root(), &home_trash()).unwrap();
+        assert!(!a.exists() && t.original == a);
+        assert_eq!(fs::read_to_string(&t.file).unwrap(), "one");
+        // another of the same name, deleted a moment later: both are there
+        d.put("Trips/Zoë 日本 100%.jpg", "two");
+        let u = trash(&a, &d.root(), &home_trash()).unwrap();
+        assert_ne!(t.file, u.file);
+        let listed = trashed(&[d.root()], &home_trash());
+        assert_eq!(listed.len(), 2);
+        assert!(
+            listed
+                .iter()
+                .all(|(t, when)| t.original == a && when.is_some())
+        );
+        assert!(trashed(&[d.0.join("elsewhere")], &home_trash()).is_empty());
+
+        assert_eq!(restore(&t, None).unwrap(), a);
+        assert_eq!(d.read("Trips/Zoë 日本 100%.jpg"), "one");
+        assert_eq!(fs::metadata(&a).unwrap().modified().unwrap(), changed);
+        // its place is taken now: it comes back beside
+        let at = restore(&u, None).unwrap();
+        assert!(at.ends_with("Zoë 日本 100% (2).jpg"));
+        assert_eq!(d.read("Trips/Zoë 日本 100%.jpg"), "one", "not written over");
+        assert!(restore(&t, None).is_err(), "only once");
+        assert!(trashed(&[d.root()], &home_trash()).is_empty());
+        assert!(trash(&d.root().join("Trips"), &d.root(), &home_trash()).is_err());
+        assert!(trash(&d.root().join("gone.jpg"), &d.root(), &home_trash()).is_err());
+    }
+
+    #[cfg(windows)]
+    /// A folder can be reached in two ways, and what's deleted there comes back all the same.
+    #[test]
+    fn a_photo_in_a_linked_folder_comes_back() {
+        let d = Dir::new("linked");
+        let (real, link) = (d.0.join("real"), d.0.join("link"));
+        fs::create_dir_all(&real).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        // (this kind of link needs no administrator)
+        #[cfg(windows)]
+        std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .args([&link, &real])
+            .output()
+            .unwrap();
+        let file = link.join("a.jpg");
+        fs::write(&file, b"mine").unwrap();
+        let t = trash(&file, &link, &d.0.join("trash")).unwrap();
+        assert!(!file.exists() && !real.join("a.jpg").exists());
+        #[cfg(windows)]
+        {
+            let all = trashed(std::slice::from_ref(&link), &d.0);
+            assert!(all.len() == 1 && all[0].0.original == file);
+        }
+        assert_eq!(restore(&t, None).unwrap(), file);
+        assert_eq!(fs::read(real.join("a.jpg")).unwrap(), b"mine");
+    }
+
+    #[test]
+    fn many_at_once_are_not_taken_for_each_other() {
+        let d = Dir::new("many");
+        for i in 0..12 {
+            fs::create_dir_all(d.root().join(format!("{i}"))).unwrap();
+            d.put(&format!("{i}/a.jpg"), &format!("{i}"));
+        }
+        let all: Vec<_> = std::thread::scope(|s| {
+            let one = |i: usize| {
+                let f = d.root().join(format!("{i}/a.jpg"));
+                s.spawn(move || (i, trash(&f, Path::new(""), &home_trash()).unwrap()))
+            };
+            let all: Vec<_> = (0..12).map(one).collect();
+            all.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        for (i, t) in all {
+            assert_eq!(
+                restore(&t, None).unwrap(),
+                d.root().join(format!("{i}/a.jpg"))
+            );
+            assert_eq!(d.read(&format!("{i}/a.jpg")), format!("{i}"));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn one_thats_only_online_is_left_alone() {
+        let d = Dir::new("online");
+        let a = d.put("a.jpg", "one");
+        assert!(!is_online_only(&a) && only_if_here(&a).is_ok());
+        make_online_only(&a);
+        assert!(only_if_here(&a).is_err());
+        // (it couldn't be brought back)
+        let e = trash(&a, &d.root(), &home_trash()).unwrap_err();
+        assert!(e.to_string().contains("only online") && a.exists());
+        // another name doesn't have it fetched: it's still what it was
+        assert_eq!(rename(&d.root(), "a.jpg", "b.jpg").unwrap(), "b.jpg");
+        assert_eq!(
+            move_to(&d.root(), "b.jpg", "Trips", None).unwrap(),
+            "Trips/b.jpg"
+        );
+        assert!(is_online_only(&d.root().join("Trips/b.jpg")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_in_use_stays_as_it_is() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = Dir::new("busy");
+        let a = d.put("a.jpg", "one");
+        // (as a program that lets nobody else change it)
+        let busy = fs::File::options()
+            .read(true)
+            .share_mode(1)
+            .open(&a)
+            .unwrap();
+        let e = write_over(&a, b"two").unwrap_err();
+        assert_eq!(d.read("a.jpg"), "one", "{e}");
+        let e = rename(&d.root(), "a.jpg", "b.jpg").unwrap_err();
+        assert!(e.to_string().contains("Another program"), "{e}");
+        let e = trash(&a, &d.root(), &home_trash()).unwrap_err();
+        assert!(a.exists(), "{e}");
+        assert_eq!(
+            fs::read_dir(d.root()).unwrap().count(),
+            2,
+            "nothing is left beside it"
+        );
+        // it's let go of a moment later: that's waited for
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            drop(busy);
+        });
+        write_over(&a, b"two").unwrap();
+        assert_eq!(d.read("a.jpg"), "two");
+        t.join().unwrap();
     }
 
     #[test]

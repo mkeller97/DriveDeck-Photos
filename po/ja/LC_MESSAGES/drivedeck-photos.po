@@ -2895,6 +2895,18 @@ msgstr "共有はOneDriveのウェブサイトで停止できます。そこで�
 msgid "It isn't a file."
 msgstr "ファイルではありません。"
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "削除されませんでした。このドライブにはごみ箱がないか、ファイルが大きすぎてごみ箱に入りません。"
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "オンラインにしかないため、ここからは削除されません。元に戻せなくなるためです。エクスプローラーで削除してください。"
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "ほかのプログラムがこのファイルを開いています。しばらくしてからもう一度お試しください。"
+
+msgid "It couldn't be deleted."
+msgstr "削除できませんでした。"
+
 msgid "The file changed while it was being moved."
 msgstr "移動中にファイルが変わりました。"
 

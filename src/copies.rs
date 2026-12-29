@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use crate::engine::thumbnailify::Thumbnailer;
 use crate::engine::thumbs;
 use crate::glance::small;
+use crate::storage::files::only_if_here;
 
 /// A file to compare.
 #[derive(Debug, Clone, PartialEq)]
@@ -304,12 +305,14 @@ fn by<'a, S: Eq + std::hash::Hash>(
 }
 
 fn sum_of(o: &One) -> std::io::Result<String> {
+    only_if_here(&o.file)?;
     crate::online::sum_of(&mut File::open(&o.file)?)
 }
 
 /// The start, the middle and the end of a file.
 fn part(file: &Path) -> std::io::Result<Sum> {
     const EACH: u64 = 32 * 1024;
+    only_if_here(file)?;
     let mut f = File::open(file)?;
     let long = f.metadata()?.len();
     let mut h = Sha256::new();
@@ -323,6 +326,7 @@ fn part(file: &Path) -> std::io::Result<Sum> {
 }
 
 fn whole(file: &Path) -> std::io::Result<Sum> {
+    only_if_here(file)?;
     let mut f = File::open(file)?;
     let mut h = Sha256::new();
     let mut b = vec![0u8; 1 << 20];
@@ -601,8 +605,14 @@ pub fn may_go(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// Which of the two sums of a file can be made.
+    #[cfg(windows)]
+    pub(crate) fn sums(f: &Path) -> [bool; 2] {
+        [part(f).is_ok(), whole(f).is_ok()]
+    }
     use image::Rgb;
 
     /// A picture with something in it, different for each number.
