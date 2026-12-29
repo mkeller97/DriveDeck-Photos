@@ -192,7 +192,7 @@ drawn in memory, which `player.rs` can already do, only slower).
 
 ## Stage 1: the core library (small; where it lives is decision 1)
 
-- [ ] **1.1 Folders.** `config_home()`, `data_home()`, `cache_home()` and `home()` keep their signatures. `XDG_*` still wins
+- [x] **1.1 Folders.** `config_home()`, `data_home()`, `cache_home()` and `home()` keep their signatures. `XDG_*` still wins
   where it's set, so tests can use a sandbox.
 
   | | Windows |
@@ -202,15 +202,21 @@ drawn in memory, which `player.rs` can already do, only slower).
   | `data_home` | `%LOCALAPPDATA%` |
   | `cache_home` | `%LOCALAPPDATA%\DriveDeck\cache` |
 
-- [ ] **1.2 `rename_noreplace(from, to) -> io::Result<()>`.** `MoveFileExW` with no flags. Two errors have to look the same everywhere, because `carry` in `storage/files.rs` acts on them:
+- [x] **1.2 `rename_noreplace(from, to) -> io::Result<()>`.** `MoveFileExW` with no flags. Two errors have to look the same everywhere, because `carry` in `storage/files.rs` acts on them:
   `AlreadyExists`, and `CrossesDevices` for another drive.
   Tests: `a_taken_name_is_never_replaced` (both files keep their content), `a_free_name_is_taken`.
-- [ ] **1.3 Private files.** `create_private_dir`, `atomic_write` and `Account::keep`: modes on Unix. On Windows the folder
+- [x] **1.3 Private files.** `create_private_dir`, `atomic_write` and `Account::keep`: modes on Unix. On Windows the folder
   takes over the rights of the user's profile; `atomic_write` keeps no mode there.
-- [ ] **1.4 Language.** `i18n::language()` asks `GetUserDefaultLocaleName` when none of the variables is set. Test the pure part: `"de-CH"` gives `de`, `"pt-BR"` gives `pt_BR`, `"zh-Hans-CN"` gives `zh_CN`.
-- [ ] **1.5 Sign-in client.** `signin::client()` returns `Client::Missing` on Windows.
+- [x] **1.4 Language.** `i18n::language()` asks `GetUserPreferredUILanguages` (the languages Windows itself is
+  shown in, not the one for dates and numbers) when none of the variables is set. Test the pure part: `"de-CH"` gives `de`, `"pt-BR"` gives `pt_BR`, `"zh-Hans-CN"` gives `zh_CN`.
+- [x] **1.5 Sign-in client.** `signin::client()` returns `Client::Missing` on Windows.
 
-**Done when** the core's tests pass on both systems, and DriveDeck itself still builds and passes on Linux.
+**Done when** the core's tests pass on both systems.
+
+**Done on 2026-12-29**, with decision 1 taken for now as "copy": the library is in `crates/drivedeck-core`, unchanged in one commit
+and ported in the next. On Windows all its tests pass (six more need a Nextcloud server: stage 5). For Linux it was only
+compiled and linted, from Windows: **its tests still have to be run on Linux**, on GitHub or a Linux PC. If the changes are handed
+back, DriveDeck has to build and pass with them too.
 
 ## Stage 2: it opens (medium)
 

@@ -4,7 +4,8 @@ A photo library, viewer, and editor for the photos in your cloud folders: an opt
 DriveDeck. This says what's there, and what may come later.
 
 ## How it's put together
-- **Two repositories, one shared core.** `drivedeck-core` (in the DriveDeck repository) has what both apps need:
+- **Two repositories, one shared core.** `drivedeck-core` has what both apps need (the one in `crates/` is a copy
+  of the DriveDeck repository's, with what Windows needed on top):
   accounts, Microsoft Graph, sharing, translations. Photos' heavier parts (video, maps, database) never reach DriveDeck.
 - **Storage is one layer** (`src/storage/`): what a service can do is asked of it, and the screens only offer that.
   OneDrive works through DriveDeck's sync folder, and through Graph for what's only online. It can also be signed in to

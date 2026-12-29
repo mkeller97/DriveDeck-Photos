@@ -17,6 +17,10 @@ ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring", "logging"] }
 webpki-roots = "1"
 
+[target.'cfg(windows)'.dependencies]
+# renaming without replacing, and which language it is (in the build already, through many others)
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem"] }
+
 [features]
 # the scripted UI driver of DriveDeck's automated tests (pretend Microsoft replies)
 test-driver = []
