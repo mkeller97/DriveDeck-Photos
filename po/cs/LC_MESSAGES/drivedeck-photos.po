@@ -623,6 +623,9 @@ msgstr "Záře nebo Tmavé. Sklo se objeví samo, když je zapnutý efekt rozost
 msgid "Help"
 msgstr "Nápověda"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Photos {} se instaluje. Toto okno se zavře a samo se znovu otevře"
+
 msgid "Photos {} is out"
 msgstr "Photos {} je k dispozici"
 

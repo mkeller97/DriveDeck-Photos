@@ -616,6 +616,9 @@ msgstr "Glanz oder Dunkel. Glas kommt von selbst, wenn der Unschärfe-Effekt des
 msgid "Help"
 msgstr "Hilfe"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Fotos {} wird installiert. Dieses Fenster schließt sich und öffnet sich von selbst wieder"
+
 msgid "Photos {} is out"
 msgstr "Fotos {} ist da"
 

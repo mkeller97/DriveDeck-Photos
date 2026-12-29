@@ -623,6 +623,9 @@ msgstr "Сияние или тёмный. Стекло доступно, ког�
 msgid "Help"
 msgstr "Справка"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Устанавливается «Фото» {}. Это окно закроется и само откроется снова"
+
 msgid "Photos {} is out"
 msgstr "Вышло «Фото» {}"
 

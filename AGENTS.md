@@ -42,6 +42,7 @@ cargo build
 | Rust | 1.101.0, `x86_64-pc-windows-gnullvm` | the language |
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | 20261215 (LLVM 23, UCRT) | C compiler and linker |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | 0.22.3 | licences |
+| [NSIS](https://nsis.sourceforge.io) | 3.13 | makes the installer |
 
 **Why not MSVC:** programs made with it need `vcruntime140.dll`, which a fresh Windows lacks and a GPL program may not bring along.
 With `gnullvm` only DLLs that belong to Windows are asked for. To check:
@@ -67,9 +68,14 @@ The second one takes pictures of Photos' own window, so that an agent can see it
 click. The window is 1280 x 800 the first time.
 
 **HEIC, videos and RAW** need the libraries that come with Photos on Windows. They're built on Linux (`packaging/windows-libs/build.sh`, about
-five minutes; what it needs is at its top). Put what it makes in `out` into `../DriveDeck-tools/windows-libs`: `test.sh` and `photos.ps1` take
+five minutes; what it needs is at its top). Put what it makes in `out-x86_64` into `../DriveDeck-tools/windows-libs-x86_64`: `test.sh` and `photos.ps1` take
 it from there. Without it, these tests are skipped and such files don't show. A program that's started otherwise looks in the folder `lib` beside
 it, and one built for developing also in `DDP_LIBS`; nowhere else.
+
+**The installer:** `packaging/windows/build.sh` makes `dist/DriveDeck-Photos-<version>-x86_64-setup.exe`, and with `aarch64` behind it the one for PCs with an ARM
+processor (once: `rustup target add aarch64-pc-windows-gnullvm`, and the libraries with `ARCH=aarch64`). It checks that nothing asks for a DLL
+that isn't Windows' own or in the package. CI installs both on machines without any of the tools, opens Photos there and takes a picture
+(`packaging/windows/smoke-test.ps1`): that's also where ARM is tried, as nobody here has such a PC.
 
 **By hand, without the sandbox,** Photos keeps its things in `%APPDATA%\drivedeck-photos` (settings), `%LOCALAPPDATA%\drivedeck-photos`
 (library) and `%LOCALAPPDATA%\DriveDeck\cache`. `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` win over these.
@@ -141,6 +147,7 @@ git rm -rq --cached . && git reset --hard      # (all files are written anew: a 
 | `src/{blur,bright,shine,clipboard,watch,desktop}/` | what talks to the desktop: `linux.rs` and `windows.rs` behind the same functions in `mod.rs` |
 | `crates/drivedeck-core/` | shared with DriveDeck, a copy of its version 1.8.0: folders, Microsoft Graph, Nextcloud, translations. Unchanged in one commit and ported in the next, so that it can be handed back |
 | `packaging/windows-libs/` | builds what opens HEIC, videos and RAW on Windows |
+| `packaging/windows/` | the installer for Windows, the program's icon, the list of licences |
 | `deny.toml` | the licences that are fine |
 
 What isn't there on Windows yet is stubbed in its `windows.rs`, which names the stage it comes with.

@@ -621,6 +621,9 @@ msgstr "グロー、ダーク。デスクトップのぼかし効果がオンの
 msgid "Help"
 msgstr "ヘルプ"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "「写真」{} をインストールしています。このウィンドウは閉じて、自動的にまた開きます"
+
 msgid "Photos {} is out"
 msgstr "「写真」{} が出ました"
 

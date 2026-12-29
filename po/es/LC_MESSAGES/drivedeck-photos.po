@@ -622,6 +622,9 @@ msgstr "Brillo u Oscuro. Cristal aparece solo cuando el efecto de desenfoque del
 msgid "Help"
 msgstr "Ayuda"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Se está instalando Fotos {}. Esta ventana se cierra y se vuelve a abrir sola"
+
 msgid "Photos {} is out"
 msgstr "Ya está aquí Fotos {}"
 

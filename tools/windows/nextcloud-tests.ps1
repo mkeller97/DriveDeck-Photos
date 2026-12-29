@@ -19,7 +19,7 @@ try {
   $env:DDP_OCC = "ssh -o BatchMode=yes $Server $Before podman exec -u www-data ddp-nextcloud php occ"
   $env:NO_PROXY = '*'; $env:no_proxy = '*'; $env:XDG_CONFIG_HOME = "$Box\config"; $env:DDP_DATED = "$Box\dated.jpg"; $env:DDP_CLIP = "$Box\clip.mp4"; $env:DDP_OTHER = 'kate:made-up-kate-1'
   # (what the server can't draw, Photos does: with the libraries it brings along)
-  $libs = Join-Path ($(if ($env:DDP_TOOLS) { $env:DDP_TOOLS } else { Join-Path (Split-Path $root) 'DriveDeck-tools' })) 'windows-libs\lib'
+  $libs = Join-Path ($(if ($env:DDP_TOOLS) { $env:DDP_TOOLS } else { Join-Path (Split-Path $root) 'DriveDeck-tools' })) 'windows-libs-x86_64\lib'
   if (Test-Path $libs) { $env:DDP_LIBS = $libs }
   $tests = 'all_of_it', 'in_two_places', 'on_a_drive_that_isnt_there', 'others_and_trouble', 'shared_twice', 'changed_and_shared', 'of_one_name', 'what_it_cant_draw', 'how_long'
   # (each looks at a library of its own: one after the other, in processes of their own)

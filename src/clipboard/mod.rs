@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Copying photos and files, and taking in those that are pasted or dropped (the window toolkit only
-//! copies text). Not on Windows yet, but for dropping files on the window.
+//! copies text).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex};
@@ -32,7 +32,6 @@ impl Later {
         self.ready.notify_all();
     }
 
-    #[cfg(target_os = "linux")]
     fn get(&self) -> Option<Arc<Vec<u8>>> {
         let mut d = self.done.lock().unwrap_or_else(|e| e.into_inner());
         loop {

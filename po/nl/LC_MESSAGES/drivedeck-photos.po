@@ -622,6 +622,9 @@ msgstr "Gloed of Donker. Glas komt vanzelf als het vervagingseffect van het bure
 msgid "Help"
 msgstr "Hulp"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Foto's {} wordt geïnstalleerd. Dit venster sluit en gaat vanzelf weer open"
+
 msgid "Photos {} is out"
 msgstr "Foto's {} is er"
 

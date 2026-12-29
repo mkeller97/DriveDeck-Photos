@@ -622,6 +622,9 @@ msgstr "Brilho ou Escuro. Vidro aparece sozinho com o efeito de desfoque da áre
 msgid "Help"
 msgstr "Ajuda"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "O Fotos {} está sendo instalado. Esta janela se fecha e abre de novo sozinha"
+
 msgid "Photos {} is out"
 msgstr "O Fotos {} chegou"
 
