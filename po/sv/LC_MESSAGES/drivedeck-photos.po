@@ -2917,6 +2917,18 @@ msgstr "Du kan sluta dela på OneDrives webbplats: högerklicka på det där och
 msgid "It isn't a file."
 msgstr "Det är ingen fil."
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "Den togs inte bort: den här enheten har ingen papperskorg, eller så är filen för stor för den."
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "Den finns bara online och tas därför inte bort härifrån: den skulle inte gå att få tillbaka. Ta bort den i Utforskaren."
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "Ett annat program har filen öppen. Försök igen om en stund."
+
+msgid "It couldn't be deleted."
+msgstr "Det gick inte att ta bort."
+
 msgid "The file changed while it was being moved."
 msgstr "Filen ändrades medan den flyttades."
 

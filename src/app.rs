@@ -5534,6 +5534,10 @@ pub(crate) fn moved_through() {
 /// Plays a video over the picture from where it is, here or online, if it's still `wanted` by then.
 fn motion_from(file: PathBuf, unasked: bool, wanted: impl Fn(&State) -> bool + Send + 'static) {
     std::thread::spawn(move || {
+        // (nobody asked for it, so it isn't fetched)
+        if unasked && files::is_online_only(&file) {
+            return;
+        }
         let from = if file.exists() {
             Ok(file)
         } else {
@@ -7790,9 +7794,13 @@ fn preview_of(th: &Thumbnailer, id: i64, path: &std::path::Path) -> Preview {
         // (its drive isn't there: it may be in a moment)
         return crate::online::far(path).map_or(Preview::Later, Preview::Online);
     }
-    thumbs::large(th, path)
-        .and_then(|p| image::open(p).ok())
-        .map_or(Preview::Never, |i| Preview::Here(i.to_rgba8()))
+    let small = thumbs::large(th, path).and_then(|p| image::open(p).ok());
+    match small {
+        Some(i) => Preview::Here(i.to_rgba8()),
+        // (it has one once it's here)
+        None if files::is_online_only(path) => Preview::Later,
+        None => Preview::Never,
+    }
 }
 
 fn start_workers(queue: &Queue) {

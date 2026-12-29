@@ -2908,6 +2908,18 @@ msgstr ""
 msgid "It isn't a file."
 msgstr ""
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr ""
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr ""
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr ""
+
+msgid "It couldn't be deleted."
+msgstr ""
+
 msgid "The file changed while it was being moved."
 msgstr ""
 

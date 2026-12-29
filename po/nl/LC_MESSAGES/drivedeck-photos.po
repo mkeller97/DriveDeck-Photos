@@ -2917,6 +2917,18 @@ msgstr "Je kunt stoppen met delen op de website van OneDrive: klik er daar met r
 msgid "It isn't a file."
 msgstr "Het is geen bestand."
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "Het is niet verwijderd: deze schijf heeft geen prullenbak, of het bestand is er te groot voor."
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "Het staat alleen online en wordt daarom hier niet verwijderd: het zou niet terug te halen zijn. Verwijder het in Verkenner."
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "Een ander programma heeft het bestand geopend. Probeer het zo nog eens."
+
+msgid "It couldn't be deleted."
+msgstr "Het kon niet worden verwijderd."
+
 msgid "The file changed while it was being moved."
 msgstr "Het bestand veranderde tijdens het verplaatsen."
 

@@ -2917,6 +2917,18 @@ msgstr "Paylaşımı OneDrive web sitesinde durdurabilirsiniz: orada sağ tıkla
 msgid "It isn't a file."
 msgstr "Bu bir dosya değil."
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "Silinmedi: bu sürücünün geri dönüşüm kutusu yok veya dosya kutu için çok büyük."
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "Yalnızca çevrimiçi olduğu için buradan silinmez: geri getirilemezdi. Dosya Gezgini'nde silin."
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "Dosya başka bir programda açık. Biraz sonra yeniden deneyin."
+
+msgid "It couldn't be deleted."
+msgstr "Silinemedi."
+
 msgid "The file changed while it was being moved."
 msgstr "Dosya taşınırken değişti."
 

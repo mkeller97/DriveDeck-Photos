@@ -2917,6 +2917,18 @@ msgstr "Puoi smettere di condividere sul sito di OneDrive: lì fai clic destro e
 msgid "It isn't a file."
 msgstr "Non è un file."
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "Non è stato eliminato: questa unità non ha un cestino, oppure il file è troppo grande per il cestino."
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "È solo online, quindi non viene eliminato da qui: non si potrebbe recuperare. Eliminalo in Esplora file."
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "Un altro programma ha aperto il file. Riprova tra un momento."
+
+msgid "It couldn't be deleted."
+msgstr "Non è stato possibile eliminarlo."
+
 msgid "The file changed while it was being moved."
 msgstr "Il file è cambiato mentre veniva spostato."
 

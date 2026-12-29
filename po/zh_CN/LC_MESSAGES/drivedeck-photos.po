@@ -2895,6 +2895,18 @@ msgstr "可以在 OneDrive 网站上停止分享：在那里右键单击它，�
 msgid "It isn't a file."
 msgstr "它不是文件。"
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "未删除：此驱动器没有回收站，或者文件太大，回收站放不下。"
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "它仅在线上，因此不会从这里删除：否则无法恢复。请在资源管理器中删除。"
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "另一个程序正在使用该文件。请稍后再试。"
+
+msgid "It couldn't be deleted."
+msgstr "无法删除。"
+
 msgid "The file changed while it was being moved."
 msgstr "文件在移动过程中发生了变化。"
 

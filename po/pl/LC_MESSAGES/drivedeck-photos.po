@@ -2939,6 +2939,18 @@ msgstr "Udostępnianie możesz zakończyć na stronie OneDrive: kliknij to tam p
 msgid "It isn't a file."
 msgstr "To nie jest plik."
 
+msgid "It wasn't deleted: this drive has no recycle bin, or the file is too big for it."
+msgstr "Nie usunięto: ten dysk nie ma kosza albo plik jest na niego za duży."
+
+msgid "It's only online, so it isn't deleted from here: it couldn't be brought back. Delete it in Explorer."
+msgstr "Jest tylko online, więc nie jest stąd usuwane: nie dałoby się tego przywrócić. Usuń to w Eksploratorze."
+
+msgid "Another program has the file open. Try again in a moment."
+msgstr "Plik jest otwarty w innym programie. Spróbuj ponownie za chwilę."
+
+msgid "It couldn't be deleted."
+msgstr "Nie udało się tego usunąć."
+
 msgid "The file changed while it was being moved."
 msgstr "Plik zmienił się podczas przenoszenia."
 

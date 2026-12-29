@@ -23,6 +23,24 @@ with Microsoft and no download of its own.
 function. The later ones say what to build and how to tell it's done; write a step-by-step plan for each when it starts,
 because stage 0 will change some of the details. Write the named tests first.
 
+## Where it stands
+
+As of 2026-12-29, on the branch `windows-port`. What was found out is told in full at the end of each stage's section.
+
+| Stage | State | Result |
+|---|---|---|
+| 0 Find out | **done** | Everything heavy builds and runs on Windows without Microsoft's C++ runtime: Slint, video through mpv, both versions of `tract`, SQLite. Every licence is checked by `cargo deny` |
+| 1 Core library | **done** | `drivedeck-core` is a copy in `crates/`, and works on Windows: folders, renaming that never replaces, long paths, language |
+| 2 It opens | **done** | The timeline and the viewer run, the synced OneDrive folder is found by itself. The tests found several things that compile and are wrong on Windows, all put right |
+| 3 Safe | **done**, but for 3.2 | Deleting goes to the Recycle Bin and comes back as it was; changes from outside show by themselves; of fifty online-only files none is fetched unasked. Left for later: small pictures of online-only photos |
+| 4 HEIC, video, RAW | next | |
+| 5 Nextcloud, 6 Windows release | open | |
+| 7 OneDrive sign-in, 8 macOS, 9 polish | optional or waiting | |
+
+**Tests:** all that can run pass, on Windows 11 and on Ubuntu 26.04 (`tools/windows/test.sh`, `tools/linux/test.sh`). About 25 more need a
+Nextcloud server, AI models or collections of photos. **Not tried yet:** the jobs on GitHub, a second Windows PC, Windows 10, and OneDrive
+with "Files On-Demand" on.
+
 ## Decisions needed
 
 | # | Question | Needed by | Assumed here |
@@ -186,9 +204,30 @@ The compiler won't point these out:
 - [x] **0.4 Does video draw?** In the same crate: `set_rendering_notifier` gives `GraphicsAPI::NativeOpenGL`, and mpv's
   render interface draws one frame into a texture, as `src/player.rs` does.
 
-**Done when** the licence job passes, and a short note at the end of this file answers 0.3 and 0.4 and says which target it is.
+**Done when** the licence job passes, and a short note below answers 0.3 and 0.4 and says which target it is.
 **Stop and think again if** `tract` doesn't build (no faces or searches) or OpenGL isn't offered (video would have to be
 drawn in memory, which `player.rs` can already do, only slower).
+
+**Done on 2026-12-29** on one PC: Windows 11 (10.0.22631), Core i7-10710U, Intel UHD graphics. **Nothing stands in the way, and the
+fallback with Microsoft's runtime isn't needed.**
+
+| Question | Answer |
+|---|---|
+| Target | `x86_64-pc-windows-gnullvm`, Rust 1.101.0, llvm-mingw 20261215 (LLVM 23.1.8) |
+| Do the heavy parts build (0.3)? | Yes, all: Slint 1.19.1, both `tract` versions with their fast code for Intel and AMD, SQLite, `ring`, `ureq` |
+| Microsoft's C++ runtime? | Not asked for: only DLLs that belong to Windows |
+| Does the window open? | Yes, drawn with OpenGL (`OpenGL ES 2.0` as Slint asks for it) |
+| Does video draw (0.4)? | Yes: mpv drew 129 pictures of a test video into the window in 6 seconds, and ended cleanly |
+| Does the AI run? | Yes. The app's own `sky.onnx` at 384 x 384, on one core, in a build for developing: 1.9 s with 0.23, 5.0 s with 0.22, and the same answer |
+| Licences (0.2) | The app passes; a package under GPL-2.0-only is stopped. `BSL-1.0` was added (the FSF lists it as compatible), and an exception for `webpki-roots` |
+
+**Still open:**
+- Only tried on this PC. The job on GitHub and the build on `windows-latest` run once there's a repository to push to.
+- A first build of the optimised AI packages takes about 13 minutes on this PC; after that they're kept.
+- The mpv used here was a ready-made one (`shinchiro/mpv-winbuild-cmake`, 20261210), for this test only. Trap 3 still holds for
+  what's shipped.
+
+How to get the tools, and to use them: `AGENTS.md`. The throwaway programs aren't kept.
 
 ## Stage 1: the core library (small; where it lives is decision 1)
 
@@ -214,8 +253,8 @@ drawn in memory, which `player.rs` can already do, only slower).
 **Done when** the core's tests pass on both systems.
 
 **Done on 2026-12-29**, with decision 1 taken for now as "copy": the library is in `crates/drivedeck-core`, unchanged in one commit
-and ported in the next. On Windows all its tests pass (six more need a Nextcloud server: stage 5). For Linux it was only
-compiled and linted, from Windows: **its tests still have to be run on Linux**, on GitHub or a Linux PC. If the changes are handed
+and ported in the next. On Windows all its tests pass (six more need a Nextcloud server: stage 5). For Linux they
+were run on Ubuntu 26.04, and pass. If the changes are handed
 back, DriveDeck has to build and pass with them too.
 
 ## Stage 2: it opens (medium)
@@ -279,7 +318,7 @@ back, DriveDeck has to build and pass with them too.
   "trips" finds "Trips" (so the wrong spelling was kept), and two names of one file counted as two copies.
 - `share::spots`, `metered`, copying and watching aren't there yet, as planned. Dropping files on the window comes through Slint.
 - Keeping the screen on needs one call of Windows' own, so `keepawake` isn't used.
-- Linux: compiled and linted from Windows; **its tests still have to be run there.** `check-windows` hasn't run on GitHub yet.
+- Linux: all tests pass there (run on Ubuntu 26.04). `check-windows` hasn't run on GitHub yet.
 
 **Done when** all jobs pass, and on a real Windows PC the app opens, a folder can be added, and its JPEG, PNG, WebP, TIFF and
 GIF photos show in the timeline and can be opened. **Use a folder with copies only,
@@ -287,7 +326,7 @@ not the OneDrive folder:** the safety work is stage 3.
 
 ## Stage 3: safe with real photos (medium). The preview
 
-- [ ] **3.1 Files that are only online.** `pub fn is_placeholder(m: &std::fs::Metadata) -> bool` in `src/storage/files/`. On
+- [x] **3.1 Files that are only online.** `pub fn is_placeholder(m: &std::fs::Metadata) -> bool` in `src/storage/files/`. On
   Windows `file_attributes()` has
   [`RECALL_ON_DATA_ACCESS`](https://learn.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants)
   (`0x0040_0000`), `RECALL_ON_OPEN` (`0x0004_0000`) or `OFFLINE` (`0x1000`). On Linux it's always `false`.
@@ -303,11 +342,11 @@ not the OneDrive folder:** the safety work is stage 3.
   "Always keep on this device"; Photos notices once the files are there.
   Tests: `a_placeholder_is_never_read` with a stand-in for `is_placeholder`, for each of the four places. **By hand, with a
   folder of 50 online-only photos: after a full scan with People and both searches on, all 50 are still online-only.**
-- [ ] **3.2 Small pictures of those.** Windows can show a thumbnail of an online-only photo. Ask for it with
+- [ ] **3.2 Small pictures of those.** (Left for later: see below.) Windows can show a thumbnail of an online-only photo. Ask for it with
   `IShellItemImageFactory` and `SIIGBF_THUMBNAILONLY`, and use it in the timeline only. *Try it first:* the file's attributes
   have to be the same before and after, for 50 photos. If they aren't, or it's unreliable, show the photo's name on an empty
   tile and leave this out.
-- [ ] **3.3 Recycle bin.** `trash`, `restore`, `trashed` and `home_trash` keep their meaning; `Trashed`'s private part differs.
+- [x] **3.3 Recycle bin.** `trash`, `restore`, `trashed` and `home_trash` keep their meaning; `Trashed`'s private part differs.
   `trash::delete`, then the item is found again with `os_limited::list` by its original path and newest date; `restore` moves
   it with `place`, so a taken name still gets a number.
   - Check first that the drive has a bin: network and many USB drives don't, and Windows would then delete for good. Refuse
@@ -318,18 +357,35 @@ not the OneDrive folder:** the safety work is stage 3.
 
   Tests: `a_deleted_photo_comes_back`, `it_comes_back_beside_one_that_took_its_name`,
   `without_a_bin_nothing_is_deleted`, `one_thats_only_online_is_refused`.
-- [ ] **3.4 Moving and writing over.** `carry` and `write_over`; `same_notes` has nothing to carry on Windows at first. A file
+- [x] **3.4 Moving and writing over.** `carry` and `write_over`; `same_notes` has nothing to carry on Windows at first. A file
   that's open elsewhere (`ERROR_SHARING_VIOLATION`), often because OneDrive is just uploading it, is tried again for two
   seconds. Then it gives a plain sentence, and leaves no `.~photos-…tmp` behind. OneDrive must not upload that temporary file
   either: see by hand whether it does, and if so write it in `cache_home` when that's on the same drive.
   Renaming and moving an online-only photo inside the OneDrive folder must not download it; `carry` never copies one.
   Tests: `a_file_in_use_stays_as_it_is`, `a_placeholder_is_never_copied`.
-- [ ] **3.5 Folders to stay out of.** `list` and `watch` pass by anything hidden or marked as system, as they do for names with a
+- [x] **3.5 Folders to stay out of.** `list` and `watch` pass by anything hidden or marked as system, as they do for names with a
   dot. Test: `hidden_folders_are_left_out`.
-- [ ] **3.6 Watching.** `notify` behind the same `watch::start(sources, changed)`. The waiting (3 s of quiet, 60 s at most, 10 s
+- [x] **3.6 Watching.** `notify` behind the same `watch::start(sources, changed)`. The waiting (3 s of quiet, 60 s at most, 10 s
   for a drive that's away) moves into shared code that takes plain events, so both systems have the same tests. When `notify`
   says that events were lost, everything is looked at again. A photo that became online-only, or came to the PC, counts as a
   change.
+
+**Done on 2026-12-29**, but for 3.2: built, and tried in the window with made-up photos: deleted, listed after a restart, put back
+as it was (content, date, folder), and a photo that came from outside showed by itself. All tests pass on Windows. What turned
+out different:
+- `trash` 5.4.2 only ever recycles: where there's no bin, or the file is too big, it leaves the file and says so. Where a deleted
+  file lies is read from the note Windows keeps beside it (`$I…`), not through `os_limited`: that's quick with many at once.
+- **Files that are really only online:** `tests/online_only.rs` is a small sync program itself, with Windows' own interface (cfapi). It
+  makes fifty of them and counts what's fetched: nothing by the scan, small pictures, People's and the searches' looks, another
+  name or another folder; and exactly one when one is opened. With the check taken out of the scan, it fails, as it should.
+- The waiting in `watch` isn't shared with Linux: its loop is built around `poll`, and stays as it was. Both have the same tests.
+- A folder being watched can keep a USB stick from being ejected while Photos is open. To be looked at in stage 6.
+- **A real, synced OneDrive folder** with fifty made-up photos: Photos says "On OneDrive and this PC" and that deleting goes for every
+  device; deleted and undone, all were as before. On that PC "Files On-Demand" is off, so every file is really there. That's
+  worth knowing: Explorer then has no "Free up space", and there's nothing online-only to protect.
+- **For later:** small pictures of online-only photos (3.2) need a PC with "Files On-Demand" on. Until then such a photo is an empty
+  tile until it's opened. And nobody has yet looked at Photos with OneDrive's own online-only files, only with the test's.
+- Linux: all its tests were run on Ubuntu 26.04, for this stage and the ones before. The window hasn't been looked at there.
 
 **Done when** all of that holds on a PC with a real, synced OneDrive folder. **The preview (unsigned zip):** folders on the PC
 and the OneDrive folder; no Nextcloud, no HEIC and no video. The app already says when a kind can't be shown; `need::help` gets
@@ -482,27 +538,3 @@ Stage 2 has the most changes, stage 3 the most risk, and HDR in stage 9 the most
 | A photo is edited while OneDrive or another program has it open | The original stays, and the app says why | 3.4 |
 | A Nextcloud server at home has a certificate of its own | It's shown and asked about, or trusted if Windows does | 5.2 |
 | Paths with accents, Japanese, or more than 260 characters | Every kind of file opens | 4.2, 4.3 |
-
-## Results of stage 0
-
-Tried on 2026-12-29 on one PC: Windows 11 (10.0.22631), Core i7-10710U, Intel UHD graphics. **Nothing stands in the way, and the
-fallback with Microsoft's runtime isn't needed.**
-
-| Question | Answer |
-|---|---|
-| Target | `x86_64-pc-windows-gnullvm`, Rust 1.101.0, llvm-mingw 20261215 (LLVM 23.1.8) |
-| Do the heavy parts build (0.3)? | Yes, all: Slint 1.19.1, both `tract` versions with their fast code for Intel and AMD, SQLite, `ring`, `ureq` |
-| Microsoft's C++ runtime? | Not asked for: only DLLs that belong to Windows |
-| Does the window open? | Yes, drawn with OpenGL (`OpenGL ES 2.0` as Slint asks for it) |
-| Does video draw (0.4)? | Yes: mpv drew 129 pictures of a test video into the window in 6 seconds, and ended cleanly |
-| Does the AI run? | Yes. The app's own `sky.onnx` at 384 x 384, on one core, in a build for developing: 1.9 s with 0.23, 5.0 s with 0.22, and the same answer |
-| Licences (0.2) | The app passes; a package under GPL-2.0-only is stopped. `BSL-1.0` was added (the FSF lists it as compatible), and an exception for `webpki-roots` |
-
-**Still open:**
-- Only tried on this PC. The job on GitHub and the build on `windows-latest` run once there's a repository to push to.
-- A first build of the optimised AI packages takes about 13 minutes on this PC; after that they're kept.
-- The mpv used here was a ready-made one (`shinchiro/mpv-winbuild-cmake`, 20261210), for this test only. Trap 3 still holds for
-  what's shipped.
-
-The tools and the throwaway programs are in `DriveDeck-tools`, beside this repository. `. DriveDeck-tools/env.sh` makes them known to
-a Git Bash window.

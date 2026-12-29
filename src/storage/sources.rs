@@ -71,6 +71,21 @@ pub fn added_folder(id: &str) -> Option<&str> {
     id.strip_prefix(ADDED)
 }
 
+/// Windows marks what isn't for people: hidden files, and its own (the Recycle Bin, for one).
+#[cfg(windows)]
+fn is_hidden(e: &walkdir::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_SYSTEM};
+    e.metadata()
+        .is_ok_and(|m| m.file_attributes() & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM) != 0)
+}
+
+/// (On Linux the dot says it all.)
+#[cfg(not(windows))]
+fn is_hidden(_: &walkdir::DirEntry) -> bool {
+    false
+}
+
 /// "Trips/North" -> "Trips/North/"; the top folder is "".
 fn as_prefix(p: &Path) -> String {
     let s = super::key(p);
@@ -291,6 +306,7 @@ impl Storage for Source {
                 // (hidden files and folders: the sync client's own, editors' temporary copies)
                 e.depth() == 0
                     || !e.file_name().to_string_lossy().starts_with('.')
+                        && !is_hidden(e)
                         && !(e.file_type().is_dir()
                             && e.path()
                                 .strip_prefix(&self.root)
@@ -319,7 +335,9 @@ impl Storage for Source {
                 continue;
             }
             let p = e.path();
-            let video = file_types::is_supported_video(p) && !file_types::is_code(p);
+            // (to tell, it would be read: one that's only online is taken for what it's called)
+            let video = file_types::is_supported_video(p)
+                && (super::files::is_online_only(p) || !file_types::is_code(p));
             if !video && !file_types::is_supported_picture(p) {
                 continue;
             }
@@ -366,6 +384,23 @@ mod tests {
         assert_eq!(now, ["d", "b"]);
     }
     use std::fs;
+
+    #[cfg(windows)]
+    #[test]
+    fn hidden_folders_are_left_out() {
+        let d = tempfile::tempdir().unwrap();
+        for f in ["Trips", "Secret"] {
+            fs::create_dir_all(d.path().join(f)).unwrap();
+            fs::write(d.path().join(f).join("a.jpg"), "x").unwrap();
+        }
+        let mut c = std::process::Command::new("attrib");
+        c.arg("+h").arg(d.path().join("Secret"));
+        assert!(c.status().unwrap().success());
+        let mut seen = Vec::new();
+        let s = Source::added(&d.path().to_string_lossy());
+        s.list(&mut |e| seen.push(e.path)).unwrap();
+        assert_eq!(seen, ["Trips/a.jpg"]);
+    }
 
     /// On Windows, OneDrive's own program has the folder, and no account of Photos' is about it.
     #[test]
