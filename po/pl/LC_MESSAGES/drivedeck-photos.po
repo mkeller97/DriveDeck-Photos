@@ -623,6 +623,9 @@ msgstr "Poświata lub Ciemne. Szkło pojawia się samo, gdy włączony jest efek
 msgid "Help"
 msgstr "Pomoc"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Trwa instalowanie Photos {}. To okno zamknie się i samo otworzy ponownie"
+
 msgid "Photos {} is out"
 msgstr "Photos {} jest już dostępne"
 

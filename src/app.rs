@@ -2105,9 +2105,13 @@ pub fn run(asked: Option<PathBuf>) -> Result<(), slint::PlatformError> {
                 }
                 if let Some(c) = &mut s.clipboard {
                     c.tend();
-                    let n = ui.global::<N>();
-                    if n.get_over() != c.over() {
-                        n.set_over(c.over());
+                    // (on Windows the window itself hears of it)
+                    #[cfg(not(windows))]
+                    {
+                        let n = ui.global::<N>();
+                        if n.get_over() != c.over() {
+                            n.set_over(c.over());
+                        }
                     }
                     if let Some(files) = c.came() {
                         add_photos::begin(files, None);

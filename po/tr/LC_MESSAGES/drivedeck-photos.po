@@ -622,6 +622,9 @@ msgstr "Işıltı ya da Koyu. Masaüstünün bulanıklık efekti açıkken Cam k
 msgid "Help"
 msgstr "Yardım"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Fotoğraflar {} yükleniyor. Bu pencere kapanır ve kendiliğinden yeniden açılır"
+
 msgid "Photos {} is out"
 msgstr "Fotoğraflar {} çıktı"
 

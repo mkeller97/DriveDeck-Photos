@@ -45,6 +45,9 @@ jobs:
 
   # What opens HEIC, videos and RAW on Windows, from its own sources. (Built again only when the script changes.)
   windows-libs:
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
     steps:
@@ -56,14 +59,14 @@ jobs:
       - id: kept
         uses: actions/cache@v5
         with:
-          path: /var/tmp/ddp-windows-libs/out
-          key: windows-libs-${{ hashFiles('packaging/windows-libs/build.sh') }}
+          path: /var/tmp/ddp-windows-libs/out-${{ matrix.arch }}
+          key: windows-libs-${{ matrix.arch }}-${{ hashFiles('packaging/windows-libs/build.sh') }}
       - if: steps.kept.outputs.cache-hit != 'true'
-        run: packaging/windows-libs/build.sh
+        run: ARCH=${{ matrix.arch }} packaging/windows-libs/build.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-libs
-          path: /var/tmp/ddp-windows-libs/out
+          name: windows-libs-${{ matrix.arch }}
+          path: /var/tmp/ddp-windows-libs/out-${{ matrix.arch }}
 
   # Windows, built so that it needs no runtime of Microsoft's (docs/port-plan.md)
   check-windows:
@@ -92,7 +95,7 @@ jobs:
           rustup component add clippy
       - uses: actions/download-artifact@v8
         with:
-          name: windows-libs
+          name: windows-libs-x86_64
           path: windows-libs
       - name: Lint and test
         run: |
@@ -162,11 +165,69 @@ jobs:
           name: smoke-${{ matrix.kind }}-${{ matrix.runner }}
           path: dist/smoke-*.png
 
+  # The installers for Windows: for x64 and for ARM processors, both made on x64.
+  package-windows:
+    needs: [check-windows, windows-libs]
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+    runs-on: windows-latest
+    env:
+      DDP_TOOLS: D:\ddp-tools
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the tools
+        run: |
+          export DDP_TOOLS=$(cygpath -u "$DDP_TOOLS")
+          tools/windows/setup.sh
+          . tools/windows/env.sh
+          rustup target add ${{ matrix.arch }}-pc-windows-gnullvm
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-libs-${{ matrix.arch }}
+          path: windows-libs
+      - name: Build
+        run: |
+          export DDP_TOOLS=$(cygpath -u "$DDP_TOOLS") DDP_WINDOWS_LIBS=$PWD/windows-libs
+          packaging/windows/build.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-windows-${{ matrix.arch }}
+          path: dist/*
+
+  # On machines that have none of the tools. (The one for x64 also has to run on Windows 11 with an ARM processor.)
+  smoke-test-windows:
+    needs: package-windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, arch: x86_64 }
+          - { runner: windows-11-arm, arch: aarch64 }
+          - { runner: windows-11-arm, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-windows-${{ matrix.arch }}
+          path: dist
+      - shell: powershell
+        run: packaging\windows\smoke-test.ps1 -Setup (Get-ChildItem dist\*-setup.exe).FullName -Out dist\smoke-${{ matrix.arch }}-on-${{ matrix.runner }}.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-windows-${{ matrix.arch }}-on-${{ matrix.runner }}
+          path: dist/smoke-*.png
+
   # Only for a tag like v0.1.0. DriveDeck and Photos itself look for SHA256SUMS.txt and check what
   # they download against it.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: smoke-test
+    needs: [smoke-test, smoke-test-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

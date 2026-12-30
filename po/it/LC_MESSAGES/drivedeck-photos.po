@@ -622,6 +622,9 @@ msgstr "Bagliore o Scuro. Vetro arriva da solo quando l'effetto sfocatura del de
 msgid "Help"
 msgstr "Aiuto"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Foto {} è in corso di installazione. Questa finestra si chiude e si riapre da sola"
+
 msgid "Photos {} is out"
 msgstr "È uscito Foto {}"
 

@@ -622,6 +622,9 @@ msgstr "Lueur ou Sombre. Verre vient de lui-même quand l'effet de flou du burea
 msgid "Help"
 msgstr "Aide"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Photos {} est en cours d'installation. Cette fenêtre se ferme et se rouvre d'elle-même"
+
 msgid "Photos {} is out"
 msgstr "Photos {} est disponible"
 

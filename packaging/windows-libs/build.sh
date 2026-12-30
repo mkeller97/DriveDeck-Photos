@@ -3,18 +3,20 @@
 # (HEIC, AVIF), mpv's library with FFmpeg (videos), and LibRaw (RAW). What's made has only what Photos uses, needs no DLL but Windows'
 # own, and comes with the exact sources, as the licences ask (docs/port-plan.md, "Licence rules").
 #
-#   packaging/windows-libs/build.sh [folder]      default: /var/tmp/ddp-windows-libs; about 200 MB to download, 3 GB while building
+#   packaging/windows-libs/build.sh [folder]                    default: /var/tmp/ddp-windows-libs; about 200 MB to download, 3 GB while building
+#   ARCH=aarch64 packaging/windows-libs/build.sh [folder]       the same for PCs with an ARM processor (else it's x86_64)
 #
-# In <folder>/out: lib/*.dll and lib/BUNDLED-LIBRARIES.txt go beside the program, licences/ into the package, sources.tar beside the
+# In <folder>/out-<arch>: lib/*.dll and lib/BUNDLED-LIBRARIES.txt go beside the program, licences/ into the package, sources.tar beside the
 # release. test/ffmpeg.exe is only for the tests, and is never shipped.
 #
 # Needs: bash, curl, git, make, perl, patch, pkg-config, xz, python3 with venv, and nasm (3 or newer).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=${1:-/var/tmp/ddp-windows-libs}; mkdir -p "$W"; W=$(cd "$W" && pwd); J=${JOBS:-$(nproc)}
-DL=$W/dl SRC=$W/src B=$W/build P=$W/prefix OUT=$W/out LOG=$W/log
+A=${ARCH:-x86_64}; case $A in x86_64|aarch64) ;; *) echo "ARCH is x86_64 or aarch64" >&2; exit 1 ;; esac
+DL=$W/dl SRC=$W/src B=$W/build-$A P=$W/prefix-$A OUT=$W/out-$A LOG=$W/log-$A
 mkdir -p "$DL" "$SRC" "$B" "$P" "$OUT" "$LOG"
-T=x86_64-w64-mingw32
+T=$A-w64-mingw32
 
 # ---- what it's made from: name, version, address, SHA-256
 SOURCES="
@@ -67,20 +69,20 @@ get "https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM/llvm-mingw-$
 [ -d "$W/llvm" ] || { mkdir -p "$W/llvm.part"; tar -xf "$DL/llvm-mingw.tar.xz" -C "$W/llvm.part" --strip-components=1; mv "$W/llvm.part" "$W/llvm"; }
 [ -x "$W/py/bin/meson" ] || { python3 -m venv "$W/py"; "$W/py/bin/pip" install -q meson==1.13.1 ninja==1.13.2 cmake==4.5.2 jinja2==3.1.6 markupsafe==3.0.4; }
 export PATH="$W/llvm/bin:$W/py/bin:$W/nasm/usr/bin:$PATH"
-nasm -v | grep -qE 'version (3|[4-9])' || { echo "nasm 3 or newer is needed" >&2; exit 1; }
+[ $A != x86_64 ] || nasm -v | grep -qE 'version (3|[4-9])' || { echo "nasm 3 or newer is needed" >&2; exit 1; }
 # (only what's built here is found, never a library of this PC)
 SYSTEM_PKG_CONFIG=$(command -v pkg-config)
-cat > "$W/pkg-config" <<X
+cat > "$W/pkg-config-$A" <<X
 #!/bin/sh
 export PKG_CONFIG_LIBDIR=$P/lib/pkgconfig PKG_CONFIG_PATH=
 exec $SYSTEM_PKG_CONFIG --static "\$@"
 X
-chmod +x "$W/pkg-config"; export PKG_CONFIG="$W/pkg-config"
+chmod +x "$W/pkg-config-$A"; export PKG_CONFIG="$W/pkg-config-$A"
 C="-O2 -fstack-protector-strong -ffile-prefix-map=$W=."
 L="-static -Wl,--dynamicbase,--nxcompat,--high-entropy-va"
 quoted() { printf "'%s', " "$@"; }
 # shellcheck disable=SC2086
-cat > "$W/cross.txt" <<X
+cat > "$W/cross-$A.txt" <<X
 [binaries]
 c = '$T-clang'
 cpp = '$T-clang++'
@@ -88,11 +90,11 @@ ar = 'llvm-ar'
 strip = 'llvm-strip'
 windres = '$T-windres'
 nasm = 'nasm'
-pkg-config = '$W/pkg-config'
+pkg-config = '$W/pkg-config-$A'
 [host_machine]
 system = 'windows'
-cpu_family = 'x86_64'
-cpu = 'x86_64'
+cpu_family = '$A'
+cpu = '$A'
 endian = 'little'
 [built-in options]
 c_args = [$(quoted $C -I$P/include)]
@@ -100,9 +102,9 @@ cpp_args = [$(quoted $C -I$P/include)]
 c_link_args = [$(quoted $L -L$P/lib)]
 cpp_link_args = [$(quoted $L -L$P/lib)]
 X
-cat > "$W/cross.cmake" <<X
+cat > "$W/cross-$A.cmake" <<X
 set(CMAKE_SYSTEM_NAME Windows)
-set(CMAKE_SYSTEM_PROCESSOR x86_64)
+set(CMAKE_SYSTEM_PROCESSOR $A)
 set(CMAKE_C_COMPILER $T-clang)
 set(CMAKE_CXX_COMPILER $T-clang++)
 set(CMAKE_RC_COMPILER $T-windres)
@@ -114,12 +116,12 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 X
 with_meson() {
   local n=$1; shift; fresh "$n"
-  meson setup "$B/$n" "$SRC/$n" --cross-file "$W/cross.txt" --prefix "$P" --libdir lib --buildtype release --wrap-mode nodownload "$@"
+  meson setup "$B/$n" "$SRC/$n" --cross-file "$W/cross-$A.txt" --prefix "$P" --libdir lib --buildtype release --wrap-mode nodownload "$@"
   meson compile -C "$B/$n" -j "$J"; meson install -C "$B/$n" --no-rebuild
 }
 with_cmake() {
   local n=$1; shift; fresh "$n"
-  cmake -S "$SRC/$n" -B "$B/$n" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$W/cross.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib \
+  cmake -S "$SRC/$n" -B "$B/$n" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$W/cross-$A.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$P" -DCMAKE_INSTALL_LIBDIR=lib \
     -DCMAKE_C_FLAGS="$C" -DCMAKE_CXX_FLAGS="$C" -DCMAKE_SHARED_LINKER_FLAGS="$L" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "$@"
   cmake --build "$B/$n" -j "$J"; cmake --install "$B/$n"
 }
@@ -159,8 +161,8 @@ text() {
 ffmpeg_() {
   fresh ffmpeg; cd "$B/ffmpeg"
   # (no --enable-gpl and never --enable-nonfree: what's made is under the LGPL-2.1 or later)
-  "$SRC/ffmpeg/configure" --prefix="$P" --arch=x86_64 --target-os=mingw32 --enable-cross-compile --cross-prefix=$T- --cc=$T-clang --cxx=$T-clang++ --ar=llvm-ar --ranlib=llvm-ranlib \
-    --nm=llvm-nm --strip=llvm-strip --pkg-config="$W/pkg-config" --extra-cflags="$C -I$P/include" --extra-ldflags="$L -L$P/lib" --enable-static --disable-shared --disable-doc --disable-debug \
+  "$SRC/ffmpeg/configure" --prefix="$P" --arch=$A --target-os=mingw32 --enable-cross-compile --cross-prefix=$T- --cc=$T-clang --cxx=$T-clang++ --ar=llvm-ar --ranlib=llvm-ranlib \
+    --nm=llvm-nm --strip=llvm-strip --pkg-config="$W/pkg-config-$A" --extra-cflags="$C -I$P/include" --extra-ldflags="$L -L$P/lib" --enable-static --disable-shared --disable-doc --disable-debug \
     --disable-autodetect --enable-zlib --enable-libdav1d --enable-schannel --enable-d3d11va --enable-dxva2 --enable-w32threads --disable-ffplay --disable-ffprobe
   make -j "$J"; make install
 }
@@ -196,7 +198,7 @@ for f in "$OUT"/lib/*.dll "$OUT/test/ffmpeg.exe"; do
   done
 done
 {
-  echo "The libraries that come with DriveDeck Photos on Windows, in the folder lib. Each can be exchanged for another build of it."
+  echo "The libraries that come with DriveDeck Photos on Windows ($A), in the folder lib. Each can be exchanged for another build of it."
   echo "They were built from these sources by packaging/windows-libs/build.sh in Photos' own sources. The exact sources are"
   echo "in the file windows-libs-sources.tar beside each release. Their licences are in the folder licences."; echo
   echo "libheif.dll: libheif (LGPL-3.0-or-later), with dav1d (BSD-2-Clause) in it"

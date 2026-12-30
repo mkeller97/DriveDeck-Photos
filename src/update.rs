@@ -4,7 +4,7 @@
 //! Keeps Photos up to date: once a day it asks GitHub whether there's a newer release (nothing is
 //! sent but the question). An AppImage is replaced by itself, for the next time Photos opens; a
 //! .deb or .rpm needs a password, so it's offered. Copies from elsewhere (Arch's packages, one
-//! built by hand) are left to where they came from.
+//! built by hand) are left to where they came from. On Windows the installer does it, once Photos is closed.
 
 use drivedeck_core::tr;
 use std::io::Read;
@@ -33,6 +33,8 @@ pub enum News {
     Out(String),
     /// This version is in place: it's there the next time Photos opens.
     Ready(String),
+    /// This version is being installed: Photos has to close for it, and is opened again.
+    Closing(String),
     Working,
     /// The password wasn't given.
     Stopped,
@@ -45,6 +47,8 @@ pub enum Way {
     AppImage(PathBuf),
     /// The end of the file's name, and the command that installs it (its path goes last).
     Package(&'static str, Vec<&'static str>),
+    /// Windows' installer, which was used before.
+    Installer,
 }
 
 fn which(tool: &str) -> Option<PathBuf> {
@@ -77,9 +81,11 @@ fn allow(_: &Path, _: u32) -> std::io::Result<()> {
 
 /// None: it isn't Photos' to update.
 pub fn way() -> Option<Way> {
-    // (there's no installer yet: docs/port-plan.md, 6.4)
     if cfg!(windows) {
-        return None;
+        // (it leaves what takes Photos away again beside it)
+        let me = std::env::current_exe().ok()?;
+        let ours = me.with_file_name("uninstall.exe").is_file();
+        return ours.then_some(Way::Installer);
     }
     if let Some(a) = std::env::var_os("APPIMAGE") {
         return Some(Way::AppImage(a.into()));
@@ -182,6 +188,8 @@ impl Release {
         let v = &self.version;
         match way {
             Way::AppImage(_) => Some(format!("DriveDeck-Photos-{v}-{arch}.AppImage")),
+            // (an x86_64 one that runs on an ARM PC goes on being one)
+            Way::Installer => Some(format!("DriveDeck-Photos-{v}-{arch}-setup.exe")),
             Way::Package("deb", _) => {
                 let arch = match arch {
                     "x86_64" => "amd64",
@@ -254,7 +262,7 @@ pub fn watch(tell: impl Fn(News) + Send + 'static) {
         std::thread::sleep(Duration::from_secs(20));
         let Some(way) = way() else { return };
         let mut told = String::new();
-        let mut first = matches!(way, Way::Package(..));
+        let mut first = matches!(way, Way::Package(..) | Way::Installer);
         loop {
             let s = crate::settings::load();
             // (a package that was offered is offered again the next time Photos opens)
@@ -286,7 +294,7 @@ fn look(way: &Way, told: &str) -> Option<News> {
     release.link(&name)?;
     release.link("SHA256SUMS.txt")?;
     match way {
-        Way::Package(..) => Some(News::Out(release.version)),
+        Way::Package(..) | Way::Installer => Some(News::Out(release.version)),
         Way::AppImage(_) => match install(way, &release) {
             Ok(true) => Some(News::Ready(release.version)),
             // (by itself it doesn't complain either)
@@ -306,11 +314,12 @@ pub fn now(tell: impl Fn(News) + Send + 'static) {
                 if !newer(&release.version, NOW) {
                     return Err(tr!("There's no newer version just now."));
                 }
-                Ok((install(&way, &release)?, release.version))
+                Ok((install(&way, &release)?, release.version, way))
             });
         tell(match done {
-            Ok((true, v)) => News::Ready(v),
-            Ok((false, _)) => News::Stopped,
+            Ok((true, v, Way::Installer)) => News::Closing(v),
+            Ok((true, v, _)) => News::Ready(v),
+            Ok((false, ..)) => News::Stopped,
             Err(e) => News::Problem(e),
         });
     });
@@ -351,6 +360,21 @@ fn install(way: &Way, release: &Release) -> Result<bool, String> {
                 |f| says(f, &release.version),
             )?;
             Ok(true)
+        }
+        Way::Installer => {
+            let dir = cache_home().join("drivedeck-photos/update");
+            std::fs::create_dir_all(&dir).map_err(|e| tr!("It couldn't be saved: {}", e))?;
+            let file = dir.join(&name);
+            keep(body(())?, &file, &sum, 0o644)?;
+            // (it asks nothing, waits till Photos is closed, and opens it again: packaging/windows/installer.nsi)
+            Command::new(&file)
+                .args(["/S", "/UPDATE"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map(|_| true)
+                .map_err(|_| tr!("The system couldn't install it. The download page has it too."))
         }
         Way::Package(_, how) => {
             let dir = cache_home().join("drivedeck-photos/update");
@@ -476,6 +500,7 @@ mod tests {
         let v = serde_json::json!({"tag_name": "v1.2.0", "draft": false, "prerelease": false, "assets": [
             file("drivedeck-photos-1.2.0-3.x86_64.rpm"), file("drivedeck-photos_1.2.0_amd64.deb"),
             file("DriveDeck-Photos-1.2.0-x86_64.AppImage"), file("SHA256SUMS.txt"),
+            file("DriveDeck-Photos-1.2.0-x86_64-setup.exe"),
             {"name": "elsewhere.deb", "browser_download_url": "https://example.com/elsewhere.deb"},
         ]});
         read_release(&v).unwrap()
@@ -485,12 +510,16 @@ mod tests {
     fn the_right_file_for_each_way() {
         let r = release();
         assert_eq!(r.version, "1.2.0");
-        assert_eq!(r.files.len(), 4, "only from Photos' own page");
+        assert_eq!(r.files.len(), 5, "only from Photos' own page");
         let deb = package_way(true, false, |_| false).unwrap();
         let rpm = package_way(false, true, |t| t == "zypper").unwrap();
         let app = Way::AppImage("/x".into());
         let has = |w: &Way| r.link(&r.file(w, "x86_64").unwrap()).is_some();
-        assert!(has(&deb) && has(&rpm) && has(&app));
+        assert!(has(&deb) && has(&rpm) && has(&app) && has(&Way::Installer));
+        assert!(
+            r.link(&r.file(&Way::Installer, "aarch64").unwrap())
+                .is_none()
+        );
         assert!(matches!(&rpm, Way::Package("rpm", how) if how[1] == "zypper"));
         assert_eq!(r.file(&rpm, "aarch64"), None);
         assert!(r.link(&r.file(&deb, "aarch64").unwrap()).is_none());

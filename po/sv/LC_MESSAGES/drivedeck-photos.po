@@ -622,6 +622,9 @@ msgstr "Glöd eller Mörk. Glas kommer av sig självt när skrivbordets oskärpa
 msgid "Help"
 msgstr "Hjälp"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Photos {} installeras. Det här fönstret stängs och öppnas igen av sig självt"
+
 msgid "Photos {} is out"
 msgstr "Photos {} finns nu"
 

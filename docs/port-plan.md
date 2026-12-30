@@ -34,8 +34,8 @@ As of 2026-12-29, on the branch `windows-port`. What was found out is told in fu
 | 2 It opens | **done** | The timeline and the viewer run, the synced OneDrive folder is found by itself. The tests found several things that compile and are wrong on Windows, all put right |
 | 3 Safe | **done** | Deleting goes to the Recycle Bin and comes back as it was; changes from outside show by themselves; of fifty online-only files none is fetched unasked, and they have their small picture and their day all the same |
 | 4 HEIC, video, RAW | **done** | Photos brings its own libraries for them, built from source by one script. HEIC, AVIF, RAW, HEVC and Live Photos show, also from folders with other letters and very long paths. Only tried with made-up files |
-| 5 Nextcloud | **done**, but for 5.7 by hand | The nine tests against a real server pass on Windows with versions 33, 34 and 35. Connecting in the window wasn't tried by hand. Someone with a Nextcloud of their own should try it before the first release |
-| 6 Windows release | next | |
+| 5 Nextcloud | **done** | The nine tests against a real server pass on Windows with versions 33, 34 and 35. By hand it was tried in the window from connecting to signing out. Someone with a Nextcloud of their own should try it before the first release |
+| 6 Windows release | **done**, but for a real release | Installers for x64 and ARM64, clipboard and updates. GitHub's machines build both, install them where none of the tools are, open Photos and take it away again |
 | 7 OneDrive sign-in, 8 macOS, 9 polish | optional or waiting | |
 
 **Tests:** all that can run pass, on Windows 11 and on Ubuntu 26.04 (`tools/windows/test.sh`, `tools/linux/test.sh`). About 25 more need a
@@ -480,7 +480,7 @@ made-up people and photos. It needs server version 33 or newer, as on Linux.
   and can be edited; the server's names stay as they are. Only a copy on the PC (cache, "Save a copy", the copy kept before
   deleting) gets a name Windows takes, through one function: `files::local_name(name: &str) -> String`.
   Tests: `names_windows_cant_have_get_another`, `two_names_that_differ_in_capitals_stay_two`.
-- [ ] **5.7 All of it.** The nine tests pass on Windows against server versions 33, 34 and 35. Then by hand: connect, list,
+- [x] **5.7 All of it.** The nine tests pass on Windows against server versions 33, 34 and 35. Then by hand: connect, list,
   search, open, upload a photo and a big video with the network cut halfway, rename, move, heart, share, delete, undo, sign out.
   A CI job runs them on Linux; on Windows they're run by hand before each release, unless WSL works on GitHub's runners.
 
@@ -503,27 +503,54 @@ through `ssh`, which `tools/windows/nextcloud-tests.ps1` sets up for as long as 
   Nextcloud's app itself wasn't tried, only files made the same way.
 - What a server can't draw (HEIC, AVIF, videos) Photos draws itself, with the libraries of stage 4.
 
-**Not tried:** the part of 5.7 that's done by hand, so connecting through the browser in the window, too; a server with a certificate of its own; and a big
-video with the network cut halfway (the core has tests with a pretend server for that). **Known:** a photo right in the top folder whose name begins with
+**By hand, on 2026-12-30,** in the window of the installed Photos, with Nextcloud 34 and a made-up person: connected through the browser, listed, searched, opened, renamed, moved
+into a new folder, hearted, shared (the link gives the photo), deleted, and undone, each checked on the server. A video of 299 MB went on by itself where it had stopped, after the
+line was cut at 63 MB for half a minute, and is the same there, byte for byte. The account is there after a restart, with its password sealed; after "Disconnect" the
+sign-in is gone on the server too, and all files are still there.
+
+**Not tried:** a server with a certificate of its own. **Known:** a photo right in the top folder whose name begins with
 one letter and a colon ("a:b.jpg") isn't shown on Windows.
 
 ## Stage 6: a Windows release (medium)
 
-- [ ] **6.1 Clipboard and dropping.** `arboard`: pictures (the PNG is decoded first, on a thread), files and text, both ways.
+- [x] **6.1 Clipboard and dropping.** `arboard`: pictures (the PNG is decoded first, on a thread), files and text, both ways.
   Dropped files already come through `on_winit_window_event`, which Windows sends as X11 does.
-- [ ] **6.2 Small things.** `glance::metered` with `INetworkCostManager`; the `.ico` and version details in the program file; `report.rs` names the system.
-- [ ] **6.3 Installer.** `packaging/windows/installer.nsi`, for one user, so no administrator is needed. Start menu, uninstaller
+- [x] **6.2 Small things.** `glance::metered` with `INetworkCostManager`; the `.ico` and version details in the program file; `report.rs` names the system.
+- [x] **6.3 Installer.** `packaging/windows/installer.nsi`, for one user, so no administrator is needed. Start menu, uninstaller
   that leaves the library and settings alone, "Open with" without taking over any file type. The runtime steps only if the
   fallback is used.
   `LICENSE`, `THIRD-PARTY.md`, `BUNDLED-LIBRARIES.txt` and a `cargo-about` list are installed too.
-- [ ] **6.4 Updates.** `Way::Installer`: download, check against `SHA256SUMS.txt` as now, start it, and close Photos.
+- [x] **6.4 Updates.** `Way::Installer`: download, check against `SHA256SUMS.txt` as now, start it, and close Photos.
   In a fork, `update::PAGE` and the address in `read_release` have to change, or it would offer upstream's releases.
-- [ ] **6.5 Release job.** Build, sign if decided, install on a fresh runner, run `--check`, open the window and take a picture, as
+- [x] **6.5 Release job.** Build, sign if decided, install on a fresh runner, run `--check`, open the window and take a picture, as
   `smoke-test.sh` does. A script fails the build when a Microsoft runtime DLL is in the package, or
   when a program or DLL in it asks for one (unless the fallback is used).
 
 **Done when** someone without Rust can install it, use it, update it and remove it on a clean Windows 10 and Windows 11
 **that never had the Visual C++ runtime**.
+
+### Where it stands on 2026-12-30
+
+**The installer** (`packaging/windows/build.sh`): 61 MB, 147 MB once it's installed, for one user and without an administrator. Tried on Windows 11, into a folder of its own: installs,
+Photos opens, an update waits until Photos is closed and opens it again, and taking it away leaves the library and what else is in the folder. It's in 16
+languages, and refuses a PC it isn't made for.
+
+- **One for x64 and one for ARM64.** Both are built on x64, and so are their libraries (`ARCH=aarch64` for the script on Linux). The x64 one is meant to run on Windows 11
+  with an ARM processor as well; Windows 10 there can't do that. Both were installed and opened on GitHub's Windows 11 machine with an ARM
+  processor: all four kinds are there, and the timeline shows.
+- **The clipboard** goes both ways with text, files and pictures. A picture that's ready only after something newer was copied doesn't take its place.
+- **Updates:** an installed Photos looks for `DriveDeck-Photos-<version>-<arch>-setup.exe`, compares its sum, starts it and closes. Until a release has such a file, it says nothing.
+- **Licences:** a list of all Rust libraries with their texts is made from the packages themselves (`licences.pl`), without `cargo-about`. NSIS is used with zlib.
+
+**What GitHub's machines found**, the first time the jobs ran there:
+
+- **Undo didn't find photos in the Recycle Bin when their folder can be reached in two ways**, through a short name such as `RUNNER~1` or a link. The photo was in the
+  bin, but Photos said it wasn't there any more. Put right in stage 3, with a test that uses a link.
+- Git for Windows changes line ends, and a test and the shell scripts don't take that: `.gitattributes` keeps them the same everywhere.
+
+**Open:** a real release hasn't been made: the job for it only runs for a tag, and an update from GitHub can only be tried after that. The installer isn't signed, so
+Windows warns. Windows 10 wasn't tried, nor a PC that never had the Visual C++ runtime: GitHub's machines have it, and only the check of what each file asks for says that
+it isn't needed. HEVC patents (see the licence rules).
 
 ## Stage 7, optional: OneDrive sign-in (medium)
 

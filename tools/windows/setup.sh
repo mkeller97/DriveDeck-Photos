@@ -24,6 +24,11 @@ fi
 if [ ! -x "$DDP_TOOLS/cargo-deny/cargo-deny.exe" ]; then
   get "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$DENY.tar.gz" $DENY_SUM; unpack $DENY.tar.gz cargo-deny
 fi
+# makes the installer (its own page has no fixed address without a detour: the sum says whether it's the right one)
+if [ ! -x "$DDP_TOOLS/nsis/makensis.exe" ]; then
+  [ -f nsis-3.13.zip ] || curl -fL --progress-bar -o nsis-3.13.zip https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download
+  get nsis-3.13.zip ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8; unpack nsis-3.13.zip nsis
+fi
 # Rust, for this kind of Windows program; and what `linux-check.sh` needs
 if [ ! -x "$DDP_TOOLS/cargo/bin/cargo.exe" ]; then
   at=https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe

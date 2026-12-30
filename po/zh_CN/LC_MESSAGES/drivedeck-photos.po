@@ -621,6 +621,9 @@ msgstr "柔光或深色。桌面的模糊效果开启时，玻璃会自动出现
 msgid "Help"
 msgstr "帮助"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "正在安装“照片”{}。此窗口会关闭，然后自动重新打开"
+
 msgid "Photos {} is out"
 msgstr "“照片”{} 已发布"
 

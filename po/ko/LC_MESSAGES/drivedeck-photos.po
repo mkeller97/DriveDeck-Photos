@@ -621,6 +621,9 @@ msgstr "은은한 빛 또는 어둡게. 데스크톱의 흐림 효과가 켜져 
 msgid "Help"
 msgstr "도움말"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "사진 앱 {}을(를) 설치하고 있습니다. 이 창은 닫혔다가 저절로 다시 열립니다"
+
 msgid "Photos {} is out"
 msgstr "사진 {} 버전이 나왔습니다"
 

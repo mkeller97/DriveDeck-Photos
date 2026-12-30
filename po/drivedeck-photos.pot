@@ -613,6 +613,9 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr ""
+
 msgid "Photos {} is out"
 msgstr ""
 

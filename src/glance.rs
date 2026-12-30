@@ -145,7 +145,7 @@ pub fn holds() -> bool {
     online_too() && (online::busy() || metered())
 }
 
-/// Is this connection paid for by how much goes through it? (NetworkManager knows, or guesses, as
+/// Is this connection paid for by how much goes through it? (Windows or NetworkManager knows, or guesses, as
 /// for a phone's; where there's none, nobody says so.)
 pub fn metered() -> bool {
     static LAST: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
@@ -164,11 +164,32 @@ pub fn metered() -> bool {
     };
     #[cfg(target_os = "linux")]
     let is = ask().is_ok_and(is_metered);
-    // (it's only asked for what comes from an account, and there are none yet: docs/port-plan.md, 6.2)
     #[cfg(windows)]
-    let is = false;
+    let is = cost().is_ok_and(is_paid_for);
     *last = Some((Instant::now(), is));
     is
+}
+
+#[cfg(windows)]
+fn cost() -> windows::core::Result<u32> {
+    use windows::Win32::Networking::NetworkListManager::{INetworkCostManager, NetworkListManager};
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+    };
+    let mut cost = 0;
+    // SAFETY: COM is set up for this thread first (when it is already, that's fine), and `cost` outlives the call
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let all: INetworkCostManager = CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL)?;
+        all.GetCost(&mut cost, std::ptr::null())?;
+    }
+    Ok(cost)
+}
+
+/// So much a month (2), by how much (4), over what was paid for (0x10000), or abroad (0x40000).
+#[cfg(any(windows, test))]
+fn is_paid_for(cost: u32) -> bool {
+    cost & (2 | 4 | 0x1_0000 | 0x4_0000) != 0
 }
 
 /// 1 is yes, and 3 is a guess that it is.
@@ -180,6 +201,15 @@ fn is_metered(said: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// (Not every Windows answers: a server may lack the service that knows. Then nothing is taken for paid for.)
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "asks this PC's network"]
+    fn windows_says_what_the_connection_costs() {
+        cost().unwrap();
+        metered();
+    }
 
     /// OneDrive's own program would fetch it: that's only done for somebody who opens it.
     #[cfg(windows)]
@@ -221,5 +251,6 @@ mod tests {
         assert_eq!(whole(&gone).look(0, |i| i.width()), Some(4));
         assert_eq!(Glance::Never.look(7, |_| 1), Some(7));
         assert!(is_metered(1) && is_metered(3) && !is_metered(0) && !is_metered(4));
+        assert!(!is_paid_for(0) && !is_paid_for(1) && is_paid_for(2) && is_paid_for(0x4_0001));
     }
 }

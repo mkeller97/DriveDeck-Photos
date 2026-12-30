@@ -623,6 +623,9 @@ msgstr "Сяйво або Темне. Скло з’являється саме,
 msgid "Help"
 msgstr "Довідка"
 
+msgid "Photos {} is being installed. This window closes, and opens again by itself"
+msgstr "Встановлюється Photos {}. Це вікно закриється й саме відкриється знову"
+
 msgid "Photos {} is out"
 msgstr "Доступна Photos {}"
 

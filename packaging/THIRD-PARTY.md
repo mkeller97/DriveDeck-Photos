@@ -12,7 +12,10 @@ Community Data License Agreement - Permissive, version 2.0: https://cdla.dev/per
 
 The folder `lib` has libheif, libde265, LibRaw and mpv's library with FFmpeg in it, each under its own licence, all compatible with the GPL-3.0. They're built
 from source by `packaging/windows-libs/build.sh`. `lib/BUNDLED-LIBRARIES.txt` says what exactly is in them and where it's from, the folder
-`licences` has the licences, and the exact sources are beside each release. On Linux, Photos uses the system's.
+`licences` has their licences and those of the Rust libraries, and the exact sources are beside each release, in `windows-libs-sources.tar`. On Linux, Photos
+uses the system's.
+
+The installer is made with NSIS (zlib licence).
 
 ## In the app
 

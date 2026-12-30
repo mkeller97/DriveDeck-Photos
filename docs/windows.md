@@ -5,7 +5,8 @@ by step, with what was found out and what's still open, is in [port-plan.md](por
 
 ## What's different
 
-- **Windows 10 (22H2) and 11, x64.** One program, with the libraries for HEIC, videos and RAW in the folder `lib` beside it.
+- **Windows 10 (22H2) and 11, x64 and ARM64.** One installer for each (`packaging/windows/`), for one user and without an administrator. The
+  program has the libraries for HEIC, videos and RAW in the folder `lib` beside it.
 - **OneDrive's own program does the syncing.** Photos works on its folder, which it finds by itself, and there's no signing in to
   OneDrive in Photos. A file that OneDrive only lists is never fetched unasked.
 - **Deleting goes to the Recycle Bin.** Where there's none, or the file is too big for it, Photos leaves the file and says so.

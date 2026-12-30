@@ -16,7 +16,7 @@ if (-not $Exe) {
   $Exe = Join-Path $Box 'photos.exe'; $new = Join-Path $root 'target\debug\drivedeck-photos.exe'
   try { Copy-Item -LiteralPath $new $Exe -Force -ErrorAction Stop } catch { "(the one from before is used: $($_.Exception.Message))" }
   # (and the libraries for HEIC, videos and RAW beside it, as in the package)
-  $libs = Join-Path $tools 'windows-libs\lib'
+  $libs = Join-Path $tools 'windows-libs-x86_64\lib'
   if (Test-Path $libs) { New-Item -ItemType Directory -Force (Join-Path $Box 'lib') | Out-Null; Copy-Item "$libs\*" (Join-Path $Box 'lib') -Force -ErrorAction SilentlyContinue }
 }
 if ($Folder) {
