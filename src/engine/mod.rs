@@ -38,6 +38,7 @@ mod texture;
 #[allow(clippy::all)]
 pub mod thumbnailify;
 pub mod thumbs;
+pub mod tried;
 pub mod words;
 
 /// A path as the libraries that are loaded want it: its own bytes, and on Windows as UTF-8.
